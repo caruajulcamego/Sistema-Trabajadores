@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Días de la Semana</title>
+
+<!-- SweetAlert bonito -->
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<!-- Iconos -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<!-- Favicon -->
+  <link rel="icon" type="image/jpg" href="dias.jpg">
+<style>
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:"Roboto","Poppins",sans-serif;
+    background:linear-gradient(180deg,#DAC81E 0%, #7D2034 100%);
+  }
+  .app{max-width:960px;margin:18px auto;padding:18px;}
+  .card{
+    background:#FF6F00;
+    border-radius:18px;
+    box-shadow:0 10px 30px rgba(0,0,0,0.08);
+    overflow:hidden;
+    font-weight: 700;
+
+  }
+  .card-header{
+    padding:18px;
+    background:linear-gradient(90deg,#2B094D,#342F8E);
+    color:white;
+  }
+  .card-header h1{margin:0;font-size:20px;font-weight:900;font-family:Cambria;}
+  .card-body{padding:18px;}
+
+  .actions{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    justify-content:center;
+    margin-bottom:14px;
+  }
+  .btn{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    padding:10px 14px;
+    border:none;
+    border-radius:10px;
+    font-weight:700;
+    font-size:15px;
+    color:white;
+    cursor:pointer;
+    box-shadow:0 6px 16px rgba(0,0,0,0.08);
+  }
+  .btn.registrar{background:linear-gradient(180deg,#2B094D,#2B094D);color: yellow;font-family: cambria}
+  .btn.editar{background:linear-gradient(180deg,#7D2034,#7D2034);font-family: cambria}
+  .btn.eliminar{background:linear-gradient(180deg,#e53935,#b71c1c);font-family: cambria}
+  .btn.limpiar{background:linear-gradient(180deg,#006400,#006400);font-family: cambria}
+  .btn.buscar{background:linear-gradient(180deg,#08426C,#08426C);font-family: cambria}
+  .btn.volver{background:linear-gradient(180deg,#9B5E40,#9B5E40);font-family: cambria}
+
+  .form-grid{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:12px;
+    margin-bottom:14px;
+  }
+  label{font-weight:700;margin-bottom:6px;display:block;}
+  input, select{
+    width:100%;
+    padding:12px;
+    border-radius:12px;
+    border:1px solid red;
+    font-size:16px;
+    background:#E8F5E9;
+  }
+  #id_dia{max-width:200px;
+  
+  }
+
+  table{width:100%;border-collapse:collapse;background:#CCE6FF;}
+  th,td{padding:12px;border-bottom:1px solid #B71C1C;font-size:14px;}
+  thead th{background:linear-gradient(90deg,#FF0033,#FF0033);color:white;}
+
+  .empty{text-align:center;padding:18px;color:#666;}
+
+  @media(max-width:700px){
+    .form-grid{grid-template-columns:1fr;}
+    .btn{width:30%;}
+  }
+</style>
+</head>
+
+<body>
+<div class="app">
+  <div class="card">
+    <div class="card-header">
+      <h1>Días de la Semana</h1>
+    </div>
+
+    <div class="card-body">
+
+      <!-- FORMULARIO -->
+      <form id="formDias" class="form-grid" onsubmit="return false;">
+
+        <div class="col-span-2">
+          <label>ID Día</label>
+          <input id="id_dia" type="text" readonly>
+        </div>
+
+        <div>
+          <label>Día</label>
+          <select id="nombre_dia">
+            <option value="">Seleccione...</option>
+            <option>Lunes</option>
+            <option>Martes</option>
+            <option>Miércoles</option>
+            <option>Jueves</option>
+            <option>Viernes</option>
+            <option>Sábado</option>
+            <option>Domingo</option>
+          </select>
+        </div>
+
+        <div>
+          <label>Número de Día</label>
+          <input id="numero_dia" type="text" readonly>
+        </div>
+
+      </form>
+
+      <!-- ACCIONES -->
+      <div class="actions">
+        <button class="btn registrar" id="btnRegistrar"><i class="fa fa-save"></i>Registrar</button>
+        <button class="btn editar" id="btnEditar"><i class="fa fa-edit"></i>Editar</button>
+        <button class="btn eliminar" id="btnEliminar"><i class="fa fa-trash"></i>Eliminar</button>
+        <button class="btn limpiar" id="btnLimpiar"><i class="fa fa-broom"></i>Limpiar</button>
+        <button class="btn buscar" id="btnBuscar"><i class="fa fa-search"></i>Buscar</button>
+        <button class="btn volver" id="btnVolver"><i class="fa fa-arrow-left"></i>Volver</button>
+      </div>
+
+      <!-- TABLA -->
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th><th>Día</th><th>Número</th>
+          </tr>
+        </thead>
+        <tbody id="tablaBody"></tbody>
+      </table>
+
+      <div id="empty" class="empty" style="display:none;">No hay registros.</div>
+
+    </div>
+  </div>
+</div>
+
+
+<script>
+/* ===== MAPA Día → Número ===== */
+const mapaDias = {
+  "Lunes":1, "Martes":2, "Miércoles":3, "Jueves":4,
+  "Viernes":5, "Sábado":6, "Domingo":7
+};
+
+/* ===== DOM ===== */
+const idEl = document.getElementById("id_dia");
+const diaEl = document.getElementById("nombre_dia");
+const numEl = document.getElementById("numero_dia");
+const tablaBody = document.getElementById("tablaBody");
+const emptyDiv = document.getElementById("empty");
+
+const btnRegistrar = document.getElementById("btnRegistrar");
+const btnEditar = document.getElementById("btnEditar");
+const btnEliminar = document.getElementById("btnEliminar");
+const btnLimpiar = document.getElementById("btnLimpiar");
+const btnBuscar = document.getElementById("btnBuscar");
+const btnVolver = document.getElementById("btnVolver");
+
+let editModeId = null;
+
+/* ===== AUTO-LLENAR NÚMERO DE DÍA ===== */
+diaEl.addEventListener("change", () => {
+  numEl.value = mapaDias[diaEl.value] || "";
+});
+
+/* ===== LOCAL STORAGE ===== */
+function cargar(){ return JSON.parse(localStorage.getItem("diasSemana") || "[]"); }
+function guardar(list){ localStorage.setItem("diasSemana", JSON.stringify(list)); }
+
+/* ===== ID AUTO D001 D002... ===== */
+function generarId(){
+  const list = cargar();
+  if(list.length === 0) return "D001";
+  const nums = list.map(x => parseInt(x.id.replace("D","")));
+  const max = Math.max(...nums);
+  return "D" + String(max+1).padStart(3,"0");
+}
+
+/* ===== RENDER TABLA ===== */
+function renderTabla(){
+  const list = cargar();
+  tablaBody.innerHTML = "";
+
+  if(list.length === 0){
+    emptyDiv.style.display = "block";
+    return;
+  }
+  emptyDiv.style.display = "none";
+
+  list.forEach(item=>{
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${item.id}</td><td>${item.nombre}</td><td>${item.numero}</td>`;
+    tr.addEventListener("click", ()=> cargarEnForm(item.id));
+    tablaBody.appendChild(tr);
+  });
+}
+
+/* ===== CARGAR EN FORMULARIO ===== */
+function cargarEnForm(id){
+  const list = cargar();
+  const item = list.find(x => x.id === id);
+  if(!item) return;
+  idEl.value = item.id;
+  diaEl.value = item.nombre;
+  numEl.value = item.numero;
+  editModeId = id;
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+/* ===== REGISTRAR ===== */
+btnRegistrar.addEventListener("click", ()=>{
+  const id = generarId();
+  const nombre = diaEl.value;
+  const numero = numEl.value;
+
+  if(!nombre){
+    Swal.fire({ icon: "warning", title: "Seleccione un día" });
+    return;
+  }
+
+  const list = cargar();
+
+  // prevenir duplicados: evitar registrar el mismo nombre de día dos veces
+  if(list.find(x => x.nombre.toLowerCase() === nombre.toLowerCase())){
+    Swal.fire({ icon: "error", title: "Día ya registrado", text: "Ese día ya fue registrado En la Base de datos." });
+    return;
+  }
+
+  // agregar y guardar
+  list.push({ id, nombre, numero });
+  guardar(list);
+
+  Swal.fire({ icon: "success", title: "Registrado", text: `Día ${id} guardado.` });
+
+  // actualizar UI
+  limpiar();        // limpia el formulario
+  renderTabla();    // actualiza la tabla
+  validarMaximoDias(); // <-- llamada que bloquea si ya hay 7 días
+});
+
+
+/* ===== EDITAR ===== */
+btnEditar.addEventListener("click",()=>{
+  if(!editModeId){
+    Swal.fire({icon:"info",title:"Seleccione un registro tocando una fila"});
+    return;
+  }
+
+  const list = cargar();
+  const idx = list.findIndex(x=>x.id===editModeId);
+
+  list[idx].nombre = diaEl.value;
+  list[idx].numero = numEl.value;
+
+  guardar(list);
+  Swal.fire({icon:"success",title:"Actualizado"});
+  limpiar();
+  renderTabla();
+});
+
+/* ===== ELIMINAR ===== */
+btnEliminar.addEventListener("click",()=>{
+  if(!editModeId){
+    Swal.fire({icon:"info",title:"Seleccione un registro"});
+    return;
+  }
+
+  Swal.fire({
+    title:"¿Eliminar?",
+    text:`Se eliminará ${editModeId}`,
+    icon:"warning",
+    showCancelButton:true,
+    confirmButtonText:"Eliminar"
+  }).then(r=>{
+    if(r.isConfirmed){
+      let list=cargar();
+      list=list.filter(x=>x.id!==editModeId);
+      guardar(list);
+      Swal.fire({icon:"success",title:"Eliminado"});
+      limpiar();
+      renderTabla();
+    }
+  });
+});
+
+/* ===== BUSCAR ===== */
+btnBuscar.addEventListener("click", async ()=>{
+  const {value:id}=await Swal.fire({
+    title:"Buscar por ID",
+    input:"text",
+    inputLabel:"Ej: D001",
+    showCancelButton:true
+  });
+
+  if(!id) return;
+  const list=cargar();
+  const item=list.find(x=>x.id.toLowerCase()===id.toLowerCase());
+
+  if(!item){
+    Swal.fire({icon:"error",title:"No encontrado"});
+    return;
+  }
+
+  cargarEnForm(item.id);
+  Swal.fire({icon:"success",title:"Encontrado"});
+});
+
+/* ===== LIMPIAR ===== */
+function limpiar(){
+  idEl.value = generarId();
+  diaEl.value = "";
+  numEl.value = "";
+  editModeId = null;
+}
+btnLimpiar.addEventListener("click", limpiar);
+
+/* ===== VOLVER ===== */
+btnVolver.addEventListener("click",()=> window.location.href="index.html");
+
+/* ===== INIT ===== */
+(function init(){
+  if(!localStorage.getItem("diasSemana")) localStorage.setItem("diasSemana","[]");
+  limpiar();
+  renderTabla();
+  validarMaximoDias(); // <-- verifica y bloquea si ya hay 7
+})();
+
+
+
+function validarMaximoDias() {
+  const lista = cargarDias(); // tu función que carga del localStorage
+
+  if (lista.length >= 7) {
+    // Bloquear inputs
+    document.querySelectorAll("#formDias input, #formDias select")
+      .forEach(e => e.disabled = true);
+
+    // Bloquear los botones
+    document.getElementById("btnRegistrar").disabled = true;
+
+    Swal.fire({
+      icon: 'info',
+      title: 'Límite alcanzado',
+      text: 'Ya registraste los 7 días de la semana. No puedes registrar más.'
+    });
+  }
+}
+
+</script>
+</body>
+</html>

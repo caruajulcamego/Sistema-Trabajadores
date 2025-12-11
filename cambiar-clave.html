@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Cambiar clave</title>
+
+  <!-- FontAwesome para iconos (ojito, clock, etc.) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <!-- SweetAlert2 para mensajes bonitos -->
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<!-- Favicon -->
+  <link rel="icon" type="image/png" href="clave.png">
+  <!-- =========================
+       CSS con explicaciones
+       ========================= -->
+  <style>
+    /* Contenedor principal: centra la tarjeta en la pantalla */
+    :root{ --bg:#00EEFF; --card:#ffffff; --prim:#043b5b; --accent:#0b8b60; --danger:#b02a24; --muted:#6b7280; }
+
+    html,body {
+      height:100%; /* permite centrar verticalmente en toda la pantalla */
+      margin:0; /* quita márgenes por defecto del navegador */
+      font-family: "Segoe UI", Roboto, Arial, sans-serif; /* fuente legible */
+      background: var(--bg); /* color de fondo de la app */
+      -webkit-font-smoothing:antialiased; /* suaviza fuentes en móviles */
+    }
+
+    /* wrapper: centra todo horizontal y verticalmente */
+    .wrapper {
+      min-height:100vh; /* ocupa toda la altura de la pantalla */
+      display:flex; /* flexbox para centrar */
+      align-items:center; /* centra vertical */
+      justify-content:center; /* centra horizontal */
+      padding:20px; /* separación en móviles */
+    }
+
+    /* tarjeta (card) principal */
+    .card {
+      width:100%; /* ocupa todo el ancho del wrapper hasta el max-width */
+      max-width:420px; /* ancho máximo en desktop */
+      background:#123457; /* color blanco de la tarjeta */
+      border-radius:12px; /* esquinas redondeadas */
+      padding:18px; /* espacio interior */
+      box-shadow: 0 10px 30px rgba(3,30,30,0.08); /* sombra suave */
+      box-sizing:border-box; /* incluye padding en el ancho */
+    }
+
+    /* encabezado */
+    .card h1 {
+      margin:0 0 12px 0; /* separa título del resto */
+      font-size:20px; /* tamaño legible */
+      color:yellow; /* color principal */
+      text-align:center; /* centrado */
+      font-weight:900; /* énfasis */
+      font-family: cambria;
+    }
+
+    /* etiqueta sobre inputs */
+    .label {
+      display:block; /* ocupa su propia línea */
+      font-weight:900; /* negrita */
+      color:#F0F8FF; /* color */
+      margin-bottom:2px; /* separación del input */
+      font-size:14px; /* tamaño de etiqueta */
+      font-family: cambria;
+    }
+
+    /* contenedor input + icono (ojito) */
+    .input-group {
+      display:flex; /* para alinear input e icono horizontalmente */
+      align-items:center; /* centra verticalmente */
+      background:#FFF0F0; /* fondo suave del input */
+      border-radius:12px; /* bordes del input */
+      padding:8px; /* espacio interno */
+      margin-bottom:12px; /* separación entre campos */
+      border:1px solid rgba(3,30,30,0.04); /* borde tenue */
+    }
+
+    /* campo de texto/contraseña */
+    .input {
+      border:0; /* sin borde por separado (usa el del contenedor) */
+      background:#E0F9DC; /* transparente para ver el fondo del contenedor */
+      outline:none; /* quita outline azul al dar clic */
+      flex:1; /* ocupa el espacio restante */
+      font-size:17px; /* tamaño legible en móviles */
+      color:#0033A0; /* texto oscuro */
+      padding:6px 8px; /* padding interno */
+      font-family: cambria;/* tipo de letra */
+      font-weight: 900;/* texto en negrita */
+    }
+
+    /* campo readonly del código */
+    .input.readonly {
+      background:#098765; /* transparente (usa fondo del group) */
+      font-weight:800; /* más peso para el código */
+      color:yellow; /* color verde oscuro */
+      font-family: cambria;
+    }
+
+    /* ----- ESTILO BASE DEL INPUT ----- */
+.input {
+    width: 100%;                /* El campo ocupa todo el ancho disponible */
+    padding: 12px;              /* Espaciado interno para que se vea cómodo */
+    border-radius: 8px;         /* Bordes redondeados para un diseño moderno */
+    border: 2px solid #d9d9d9;  /* Borde gris claro por defecto */
+    font-size: 15px;            /* Tamaño de texto adecuado para celular */
+    outline: none;              /* Quita el borde azul feo al hacer clic */
+    transition: 0.3s;           /* Suaviza los cambios de color */
+    background: #f8f8f8;        /* Fondo gris muy claro */
+}
+
+/* ----- INPUT AZUL (COLOR PERSONALIZADO) ----- */
+.input-azul {
+    border-color: #005f83;      /* Borde color azul profesional */
+    background: #e8f6ff;        /* Fondo celeste suave */
+}
+
+/* ----- EFECTO AL HACER FOCUS ----- */
+.input-azul:focus {
+    border-color: #003f5d;      /* Se oscurece el borde al escribir */
+    background: #d9f0ff;        /* Fondo un poco más celeste */
+    box-shadow: 0 0 5px rgba(0, 95, 131, 0.4); /* Efecto de brillo azul */
+}
+
+/* ----- RESPONSIVE PARA CELULAR ----- */
+@media (max-width: 600px) {
+    .input {
+        font-size: 14px;        /* Reduce un poco el tamaño del texto */
+        padding: 10px;          /* Ajusta el padding para pantallas pequeñas */
+    }
+}
+
+
+    /* icono de ojo (mostrar/ocultar) */
+    .icon-eye {
+      color:#DC143C; /* color del icono */
+      font-size:22px; /* tamaño del icono */
+      margin-left:6px; /* separación del input */
+      cursor:pointer; /* cambia cursor al pasar */
+      user-select:none; /* evita seleccionar el icono */
+    }
+
+    /* boton pequeño (volver) */
+    .btn {
+      display:inline-flex; /* permite icono + texto alineados */
+      align-items:center; /* centrar vertical */
+      justify-content:center; /* centrar horizontal */
+      gap:8px; /* espacio entre icono y texto */
+      width:100%; /* botón ancho */
+      padding:10px; /* altura cómoda para el dedo */
+      border-radius:8px; /* esquinas suaves */
+      border:0; /* sin borde */
+      font-weight:800; /* texto destacado */
+      font-size:15px; /* legible */
+      cursor:pointer; /* mano al pasar */
+      transition: transform .12s ease, box-shadow .12s ease; /* efecto al pasar */
+    }
+
+    /* boton cambiar (primario) */
+    .btn-primary {
+      background:#FFFF00; /* color de acción principal */
+      color:blue; /* texto blanco */
+      margin-top:6px; /* separación superior */
+      box-shadow: 0 8px 18px rgba(4,59,91,0.08); /* sombra leve */
+      font-family: cambria;
+      font-size: 18px;
+    }
+    .btn-primary:hover { transform: translateY(-4px); /* leve elevación */ }
+
+    /* boton volver/rojo secundario */
+    .btn-secondary {
+      background:#9e2c20; /* rojo / burdeos */
+      color:#fff; /* texto blanco */
+      margin-top:10px; /* separación con el botón de arriba */
+      box-shadow: 0 6px 14px rgba(158,44,32,0.08);
+      font-family: Constantia;
+      font-size: 18px;
+      font-weight: 800;
+    }
+    .btn-secondary:hover { transform: translateY(-4px); }
+
+    /* texto pequeño de ayuda */
+    .help {
+      font-size:12px; color:var(--muted); margin-top:8px; text-align:center;
+    }
+
+    /* responsivo: reduce padding en pantallas muy pequeñas */
+    @media (max-width:360px){
+      .card { padding:14px; border-radius:10px; }
+      .input { font-size:14px; }
+      .btn { font-size:14px; padding:9px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="wrapper">
+    <div class="card" role="region" aria-label="Cambiar contraseña">
+
+      <h1>Cambiar Contraseña</h1>
+
+      <!-- SELECT de trabajadores (solo nombres visibles) -->
+      <label class="label" for="selTrab">Trabajador</label>
+      <div class="input-group">
+        <select id="selTrab" class="input" aria-label="Seleccionar trabajador">
+          <option value="">Cargando...</option>
+        </select>
+        <!-- botón pequeño para ir a registrar trabajador (opcional) -->
+        <i class="fa-solid fa-user-plus icon-eye" id="btnGoTrab" title="Ir a registrar trabajador" style="margin-left:8px"></i>
+      </div>
+
+      <!-- Mostrar código automáticamente (readonly) -->
+      <label class="label" for="codigoTrab">Código (ID trabajador)</label>
+      <div class="input-group">
+        <input id="codigoTrab" class="input readonly" readonly aria-readonly="true" />
+      </div>
+
+      <!-- Contraseña actual -->
+      <label class="label">Contraseña Actual</label>
+      <div class="input-group">
+        <input id="claveActual" class="input" type="password" placeholder="Ingrese su contraseña actual">
+        <i class="fa-solid fa-eye icon-eye" role="button" title="Mostrar/ocultar" onclick="togglePass('claveActual', this)"></i>
+      </div>
+
+      <!-- Nueva contraseña -->
+      <label class="label">Nueva Contraseña</label>
+      <div class="input-group">
+        <input id="claveNueva" class="input" type="password" placeholder="Ingrese nueva contraseña">
+        <i class="fa-solid fa-eye icon-eye" role="button" title="Mostrar/ocultar" onclick="togglePass('claveNueva', this)"></i>
+      </div>
+
+      <!-- Repetir nueva contraseña -->
+      <label class="label">Repetir Nueva Contraseña</label>
+      <div class="input-group">
+        <input id="claveRepetir" class="input" type="password" placeholder="Repita la nueva contraseña">
+        <i class="fa-solid fa-eye icon-eye" role="button" title="Mostrar/ocultar" onclick="togglePass('claveRepetir', this)"></i>
+      </div>
+
+      <!-- Botones -->
+      <button class="btn btn-primary" id="btnCambiar">
+        <i class="fa-solid fa-rotate"></i>
+        Cambiar Contraseña
+      </button>
+
+      <button class="btn btn-secondary" id="btnVolver">
+        <i class="fa-solid fa-arrow-left"></i>
+        Volver al Menú
+      </button>
+
+      
+    </div>
+  </div>
+
+  <!-- ============================
+       JavaScript (explicado)
+       ============================ -->
+  <script>
+    /****************************************************************
+     * Claves de localStorage que usamos:
+     * - 'trabajadores' : array con objetos que representan trabajadores
+     *   cada objeto debe contener al menos:
+     *     { id_trabajador: 'TR001', nombres: 'Juan Perez', clave: '...' }
+     ****************************************************************/
+    const LS_TRAB = 'trabajadores';
+
+    // Referencias DOM
+    const selTrab = document.getElementById('selTrab');       // select de nombres
+    const codigoTrab = document.getElementById('codigoTrab'); // muestra id seleccionado
+    const claveActual = document.getElementById('claveActual');
+    const claveNueva = document.getElementById('claveNueva');
+    const claveRepetir = document.getElementById('claveRepetir');
+    const btnCambiar = document.getElementById('btnCambiar');
+    const btnVolver = document.getElementById('btnVolver');
+    const btnGoTrab = document.getElementById('btnGoTrab');
+
+    // Cargar trabajadores desde localStorage y llenar el select (solo nombre visible)
+    function loadTrabajadores() {
+      let arr = [];
+      try {
+        arr = JSON.parse(localStorage.getItem(LS_TRAB)) || [];
+      } catch(e) {
+        console.error('Error parseando trabajadores en localStorage', e);
+        arr = [];
+      }
+
+      // limpiar select y añadir opción por defecto
+      selTrab.innerHTML = '<option value="">Seleccione...</option>';
+
+      // llenar opciones: value = id_trabajador, texto = nombre completo (nombres + apellidos)
+      arr.forEach(t => {
+        // algunos objetos pueden tener 'nombres' o 'nombre'; soportamos ambas variantes
+        const nombre = (t.nombres || t.nombre || '').toString().trim();
+        const apellidos = (t.apellidos || t.apellido || '').toString().trim();
+        const texto = (nombre + (apellidos ? (' ' + apellidos) : '')).trim() || (t.id_trabajador || 'Sin nombre');
+
+        const opt = document.createElement('option');
+        opt.value = t.id_trabajador || t.id || texto; // value = id
+        opt.textContent = texto; // texto visible = solo nombre (y apellido si existe)
+        selTrab.appendChild(opt);
+      });
+
+      // si no hay trabajadores mostramos mensaje en select
+      if ((arr || []).length === 0) {
+        selTrab.innerHTML = '<option value="">No hay trabajadores registrados</option>';
+      }
+    }
+
+    // Cuando el usuario selecciona un trabajador, mostramos su código automáticamente
+    selTrab.addEventListener('change', () => {
+      const id = selTrab.value || '';
+      codigoTrab.value = id; // campo readonly que muestra el id
+      // opcional: limpiar inputs de claves
+      claveActual.value = '';
+      claveNueva.value = '';
+      claveRepetir.value = '';
+    });
+
+    // Mostrar/ocultar contraseña: recibe id del campo y el icono cliqueado
+    function togglePass(idCampo, iconEl) {
+      const campo = document.getElementById(idCampo);
+      if (!campo) return;
+      if (campo.type === 'password') {
+        campo.type = 'text';
+        iconEl.classList.remove('fa-eye');
+        iconEl.classList.add('fa-eye-slash');
+      } else {
+        campo.type = 'password';
+        iconEl.classList.remove('fa-eye-slash');
+        iconEl.classList.add('fa-eye');
+      }
+    }
+
+    // Función para cambiar la clave en localStorage
+    btnCambiar.addEventListener('click', () => {
+      const id = selTrab.value;
+      const actual = claveActual.value.trim();
+      const nueva = claveNueva.value.trim();
+      const repetir = claveRepetir.value.trim();
+
+      // validaciones
+      if (!id) {
+        Swal.fire({ icon:'warning', title:'Seleccione trabajador', text:'Elija un trabajador del listado' });
+        return;
+      }
+      if (!actual || !nueva || !repetir) {
+        Swal.fire({ icon:'warning', title:'Campos vacíos', text:'Complete todos los campos' });
+        return;
+      }
+      if (nueva !== repetir) {
+        Swal.fire({ icon:'error', title:'Contraseñas no coinciden', text:'La nueva clave y su repetición no coinciden' });
+        return;
+      }
+
+      // recuperar arreglo de trabajadores
+      let arr = JSON.parse(localStorage.getItem(LS_TRAB) || '[]');
+
+      // buscar trabajador por id
+      const idx = arr.findIndex(t => (t.id_trabajador || t.id || '') === id);
+      if (idx === -1) {
+        Swal.fire({ icon:'error', title:'No encontrado', text:'El trabajador seleccionado no existe en localStorage' });
+        return;
+      }
+
+      // Si existe campo clave en el objeto y quieres validar clave actual, compara:
+      const obj = arr[idx];
+      // control: si existe clave guardada y no coincide con la actual ingresada => error
+      if (obj.clave && obj.clave !== '' && obj.clave !== actual) {
+        Swal.fire({ icon:'error', title:'Contraseña actual incorrecta', text:'La contraseña actual no coincide con la registrada' });
+        return;
+      }
+
+      // asignar nueva clave (aquí no hacemos hashing porque es localStorage; para producción hay que hashear)
+      arr[idx].clave = nueva;
+
+      // guardar array actualizado
+      localStorage.setItem(LS_TRAB, JSON.stringify(arr));
+
+      // feedback al usuario
+      Swal.fire({ icon:'success', title:'Contraseña actualizada', text:'La contraseña fue cambiada correctamente' });
+
+      // limpiar campos
+      claveActual.value = '';
+      claveNueva.value = '';
+      claveRepetir.value = '';
+    });
+
+    // Volver al menú (ajusta la ruta según tu proyecto)
+    btnVolver.addEventListener('click', () => {
+      // Cambia 'index.html' por la página de tu menú o login
+      window.location.href = 'index.html';
+    });
+
+    // Botón ir a registrar trabajador (opcional)
+    btnGoTrab.addEventListener('click', () => {
+      // Cambia la ruta si tu archivo tiene otro nombre
+      window.location.href = 'Registrar%20Trabajador.html';
+    });
+
+    // Inicialización: cargar select al abrir la página
+    document.addEventListener('DOMContentLoaded', () => {
+      loadTrabajadores();
+      // Si hay exactamente 1 trabajador, lo seleccionamos automáticamente y mostramos su id
+      const arr = JSON.parse(localStorage.getItem(LS_TRAB) || '[]');
+      if (arr.length === 1) {
+        selTrab.selectedIndex = 1; // la primera opción es "Seleccione..."
+        const singleId = arr[0].id_trabajador || arr[0].id || '';
+        codigoTrab.value = singleId;
+      } else {
+        // dejamos vacío hasta que el usuario seleccione
+        codigoTrab.value = '';
+      }
+    });
+
+  </script>
+</body>
+</html>

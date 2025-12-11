@@ -1,0 +1,799 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Actividad Diaria — Sistema</title>
+
+  <!-- Iconos y SweetAlert2 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<!-- Favicon -->
+  <link rel="icon" type="image/png" href="actividad.png">
+  <!-- ==========================
+       ESTILOS (NO los cambié, son los tuyos)
+       ========================== -->
+  <style>
+    /* ---------------------------
+       Variables y reset ligero
+       --------------------------- */
+    :root{
+      --max-width:980px;
+      --bg: linear-gradient(180deg,#08426C,#B9FACE,#EB2D4A);
+      --card-bg:#fff;
+      --accent:#0b8b60;
+      --accent2:#1769aa;
+      --danger:#e02424;
+      --muted:#6b7280;
+      --radius:12px;
+      --gap:12px;
+      --input-h:44px;
+      --btn-h:44px;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family: system-ui, "Segoe UI", Roboto, Arial; background:var(--bg); -webkit-font-smoothing:antialiased; color:#660066;}
+    .wrap{max-width:var(--max-width);margin:20px auto;padding:16px;}
+
+    /* ---------------------------
+       Tarjeta principal
+       --------------------------- */
+    .card{
+      background:#359441;
+      border-radius:var(--radius);
+      padding:18px;
+      box-shadow:0 12px 30px rgba(2,30,30,0.06);
+    }
+    .card-head{display:flex;gap:12px;align-items:center;margin-bottom:8px}
+    .logo{width:60px;height:48px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:yellow;background:linear-gradient(135deg,var(--accent),var(--accent2));font-weight:800}
+    h1{font-size:25px;color:#FEFBB4;font-weight:800;font-family: cambria}
+
+    /* ---------------------------
+       Grid del formulario (2 columnas -> 1 en móvil)
+       --------------------------- */
+    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap);margin-top:12px}
+    .col-full{grid-column:1 / -1}
+
+    label.small{display:block;font-weight:700;color:white;margin-bottom:6px;font-family: Constantia;font-size: 15px}
+    input.app-input, select.app-input{
+      width:100%; height:var(--input-h); padding:8px 12px;
+      border-radius:10px; border:1px solid rgba(6,41,34,0.08);
+      background:white; font-weight:700; font-size:14px; color:blue; outline:none;
+      transition:box-shadow .12s,border-color .12s,transform .08s;
+    }
+    input.app-input:focus, select.app-input:focus{ box-shadow:0 8px 20px rgba(6,41,34,0.05); border-color:var(--accent); transform:translateY(-1px); }
+    input[readonly]{ background:#97F7B0; font-weight:800; color:#083; }
+
+    /* fila con combo + botón (ir a registrar) */
+    .inline-group{ display:flex; gap:8px; align-items:center; }
+    .inline-group .small-btn{ height:40px; padding:0 10px; border-radius:8px; border:none; cursor:pointer; background:#00FF40; color:crimson; font-weight:800; box-shadow:0 6px 18px rgba(2,30,30,0.03); }
+    .inline-group .small-btn:active{ transform:translateY(1px); }
+
+    /* error text */
+    .error-text{ color:yellow; font-size:15px; margin-top:6px; display:none; }
+    .has-error{ border-color:var(--danger) !important; box-shadow:0 6px 18px rgba(224,36,36,0.06); }
+
+    /* actions (botonera) */
+    .actions{ display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+    .btn{ display:inline-flex; align-items:center; gap:8px; justify-content:center; height:var(--btn-h); padding:0 14px; border-radius:10px; border:none; cursor:pointer; font-weight:800; color:#fff; box-shadow:0 8px 20px rgba(6,41,34,0.06); }
+    .btn-new{ background:linear-gradient(180deg,#271080,#271080); font-family: cambria;color: yellow;font-size: 16px} /* Nuevo */
+    .btn-save{ background:linear-gradient(180deg,#08426C,#08426C); font-family: Constantia;font-size: 16px} /* Registrar */
+    .btn-update{ background:linear-gradient(180deg,#800080,#800080); font-family: cambria;font-size: 17px} /* Actualizar */
+    .btn-del{ background:linear-gradient(180deg,#800000,#800000); font-family: Constantia;font-size: 17px} /* Eliminar selec. */
+    .btn-clear{ background:linear-gradient(180deg,yellow,yellow); color:blue;font-family:cambria ;font-size: 17px} /* Limpiar */
+    .btn-back{ background:linear-gradient(180deg,#EB2D4A,#EB2D4A);font-family:cambria;color:yellow;font-size:17px } /* Volver */
+
+    /* filtros fila */
+    .filter-row{ display:flex; gap:8px; align-items:center; margin-top:14px; flex-wrap:wrap; }
+    .filter-row select, .filter-row input{ height:40px; padding:8px 10px; border-radius:8px; border:1px solid rgba(6,41,34,0.06); }
+
+    /* lista registros / tabla */
+    .list-wrap{ margin-top:18px; background:linear-gradient(180deg,#CCE6FF,#CCE6FF); padding:12px; border-radius:10px; overflow:auto; }
+    table{ width:100%; border-collapse:collapse; min-width:900px; }
+    thead th{ text-align:left; padding:10px; background: #00374A; color:yellow;font-family: Constantia;font-size:13px;font-weight:800; position:sticky; top:0; z-index:2 }
+    tbody td{ padding:12px; border-bottom:1px solid rgba(6,41,34,0.04); font-weight:700; color:#03300E;font-family: cambria; vertical-align:middle }
+
+    .actions-td{ display:flex; gap:8px; align-items:center }
+    .icon-btn{ border-radius:8px; padding:8px; border:none; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:6px; font-weight:900 }
+    .icon-edit{ background:#fff9f0; color:var(--accent); border:1px solid #f0e7df }
+    .icon-del{ background:#fff5f5; color:#c62828; border:1px solid #ffd6d6 }
+
+    /* contador */
+    .summary{ display:flex; justify-content:flex-end; align-items:center; gap:12px; margin-top:12px }
+    .badge{ background:red; color:#fff; padding:8px 12px; border-radius:999px; font-weight:800; }
+
+    /* responsive: 1 columna en móviles */
+    @media (max-width:760px){
+      .form-grid{ grid-template-columns:1fr; }
+      table{ min-width:700px; }
+    }
+
+    /* disabled-looking */
+    .disabled{ opacity:0.7; pointer-events:none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" role="region" aria-label="Registrar Actividad Diaria">
+      <div class="card-head">
+        <div class="logo"><i class="fa-solid fa-clipboard-list" style="font-size:20px"></i></div>
+        <h1>Registrar Actividad Diaria</h1>
+      </div>
+
+      <!-- ========= FORMULARIO ========= -->
+      <form id="formActividad" onsubmit="return false;">
+        <div class="form-grid">
+
+          <!-- AUTOGENERAR CODIGO -->
+          <div class="col-full">
+            <label class="small" for="id_actividad">ID Actividad</label>
+            <input id="id_actividad" class="app-input" type="text" readonly />
+            <div id="err_id" class="error-text">Código inválido.</div>
+          </div>
+
+          <!-- TRABAJADOR (combo + boton ir a registrar trabajador) -->
+          <div>
+            <label class="small" for="id_trabajador">Trabajador</label>
+            <div class="inline-group">
+              <select id="id_trabajador" class="app-input"></select>
+              <button type="button" class="small-btn" title="Ir a registrar trabajador" id="btnGoTrab"><i class="fa-solid fa-user-plus"></i></button>
+            </div>
+            <div id="err_trabajador" class="error-text">Selecciona un trabajador.</div>
+          </div>
+
+          <!-- PATRON -->
+          <div>
+            <label class="small" for="id_patron">Patrón</label>
+            <div class="inline-group">
+              <select id="id_patron" class="app-input"></select>
+              <button type="button" class="small-btn" title="Ir a registrar patrón" id="btnGoPat"><i class="fa-solid fa-user-plus"></i></button>
+            </div>
+            <div id="err_patron" class="error-text">Selecciona un patrón.</div>
+          </div>
+
+          <!-- DIA -->
+          <div>
+            <label class="small" for="id_dia">Día de la Semana</label>
+            <div class="inline-group">
+              <select id="id_dia" class="app-input"></select>
+              <button type="button" class="small-btn" title="Ir a registrar dias" id="btnGoDias"><i class="fa-solid fa-calendar-day"></i></button>
+            </div>
+            <div id="err_dia" class="error-text">Selecciona un día.</div>
+          </div>
+
+          <!-- HORARIO -->
+          <div>
+            <label class="small" for="id_horario">Horario / Turno</label>
+            <div class="inline-group">
+              <select id="id_horario" class="app-input"></select>
+              <button type="button" class="small-btn" title="Ir a registrar horarios" id="btnGoHor"><i class="fa-solid fa-clock"></i></button>
+            </div>
+            <div id="err_horario" class="error-text">Selecciona un horario.</div>
+          </div>
+
+          <!-- CHACRA -->
+          <div>
+            <label class="small" for="id_chacra">Chacra</label>
+            <div class="inline-group">
+              <select id="id_chacra" class="app-input"></select>
+              <button type="button" class="small-btn" title="Ir a registrar chacra" id="btnGoChac"><i class="fa-solid fa-tree"></i></button>
+            </div>
+            <div id="err_chacra" class="error-text">Selecciona una chacra.</div>
+          </div>
+
+          <!-- TIPO TRABAJO -->
+          <div>
+            <label class="small" for="id_tipo">Tipo de Trabajo</label>
+            <div class="inline-group">
+              <select id="id_tipo" class="app-input"></select>
+              <button type="button" class="small-btn" title="Ir a tipos trabajo" id="btnGoTipo"><i class="fa-solid fa-briefcase"></i></button>
+            </div>
+            <div id="err_tipo" class="error-text">Selecciona un tipo.</div>
+          </div>
+
+          <!-- PAGO (monto) -->
+          <div>
+            <label class="small" for="id_pago">Pago (monto)</label>
+            <div class="inline-group">
+              <select id="id_pago" class="app-input"></select>
+              <button type="button" class="small-btn" title="Ir a pagos" id="btnGoPago"><i class="fa-solid fa-wallet"></i></button>
+            </div>
+            <div id="err_pago" class="error-text">Selecciona un pago.</div>
+          </div>
+
+          <!-- FECHA -->
+          <div>
+            <label class="small" for="fecha">Fecha</label>
+            <input id="fecha" class="app-input" type="date" />
+            <div id="err_fecha" class="error-text">Selecciona una fecha válida.</div>
+          </div>
+
+          <!-- HORAS TRABAJADAS -->
+          <div>
+            <label class="small" for="horas_trabajadas">Horas Trabajadas</label>
+            <input id="horas_trabajadas" class="app-input" type="number" step="0.01" placeholder="0.00" />
+            <div id="err_horas" class="error-text">Ingresa horas válidas (>0).</div>
+          </div>
+
+          <!-- TOTAL (calculado) -->
+          <div class="col-full">
+            <label class="small" for="total">Total (S/)</label>
+            <input id="total" class="app-input" type="text" readonly placeholder="Se calculará automáticamente" />
+          </div>
+        </div>
+
+        <!-- BOTONERA -->
+        <div class="actions">
+          <button type="button" id="btnNuevo" class="btn btn-new"><i class="fa-solid fa-circle-plus"></i> Nuevo</button>
+          <button type="button" id="btnRegistrar" class="btn btn-save" disabled><i class="fa-solid fa-floppy-disk"></i> Registrar</button>
+          <button type="button" id="btnGuardarCambios" class="btn btn-update" disabled><i class="fa-solid fa-pen-to-square"></i> Actualizar</button>
+          <button type="button" id="btnEliminarSel" class="btn btn-del" disabled><i class="fa-solid fa-trash"></i> Eliminar</button>
+          <button type="button" id="btnLimpiar" class="btn btn-clear"><i class="fa-solid fa-broom"></i> Limpiar</button>
+          <button type="button" id="btnVolver" class="btn btn-back"><i class="fa-solid fa-arrow-left"></i> Volver</button>
+        </div>
+
+        <!-- FILTROS BUSCADOR -->
+        <div class="filter-row">
+          <select id="filtroCampo">
+            <option value="all">Buscar en: Todos</option>
+            <option value="trabajador">Trabajador</option>
+            <option value="patron">Patrón</option>
+            <option value="chacra">Chacra</option>
+          </select>
+          <input id="filtroTexto" placeholder="Escribe para buscar..." />
+        </div>
+      </form>
+
+      <!-- LISTA DE REGISTROS -->
+      <div class="list-wrap" aria-live="polite">
+        <h3 style="margin:8px 0 12px 0; color:var(--accent2)">Lista de registros</h3>
+        <table aria-describedby="totalCount">
+          <thead>
+            <tr>
+              <th style="width:56px">Sel</th>
+              <th style="width:140px">ID</th>
+              <th>Trabajador</th>
+              <th>Patrón</th>
+              <th>Día</th>
+              <th>Horario</th>
+              <th>Chacra</th>
+              <th>Tipo</th>
+              <th>Pago (S/)</th>
+              <th>Fecha</th>
+              <th>Horas</th>
+              <th>Total (S/)</th>
+              <th style="width:140px">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+
+        <div class="summary">
+          <div>Total de registros:</div>
+          <div id="totalCount" class="badge">0</div>
+        </div>
+      </div>
+
+    </div><!-- card -->
+  </div><!-- wrap -->
+
+  <!-- ==========================
+       JAVASCRIPT (solo cambié la carga de días con múltiples claves)
+       ========================== -->
+  <script>
+    /* ======================
+       Claves de localStorage usadas por tu sistema
+    ====================== */
+    const LS_TRAB = 'trabajadores';
+    const LS_PATR = 'patrones';
+    const LS_DIAS = 'dias_semana'; // preferida
+    const LS_HOR = 'horarios';
+    const LS_CHAC = 'chacras_app_v1';
+    const LS_TIPO = 'tipo_trabajo_app_v1';
+    const LS_PAGOS = 'pagos_app_v1';
+    const LS_ACT = 'actividad_diaria';
+
+    /* Referencias DOM */
+    const idActividadEl = document.getElementById('id_actividad');
+    const selectTrab = document.getElementById('id_trabajador');
+    const selectPatron = document.getElementById('id_patron');
+    const selectDia = document.getElementById('id_dia');
+    const selectHorario = document.getElementById('id_horario');
+    const selectChacra = document.getElementById('id_chacra');
+    const selectTipo = document.getElementById('id_tipo');
+    const selectPago = document.getElementById('id_pago');
+    const fechaEl = document.getElementById('fecha');
+    const horasEl = document.getElementById('horas_trabajadas');
+    const totalEl = document.getElementById('total');
+
+    const btnNuevo = document.getElementById('btnNuevo');
+    const btnRegistrar = document.getElementById('btnRegistrar');
+    const btnGuardarCambios = document.getElementById('btnGuardarCambios');
+    const btnEliminarSel = document.getElementById('btnEliminarSel');
+    const btnLimpiar = document.getElementById('btnLimpiar');
+    const btnVolver = document.getElementById('btnVolver');
+
+    const filtroCampo = document.getElementById('filtroCampo');
+    const filtroTexto = document.getElementById('filtroTexto');
+
+    const tbody = document.getElementById('tbody');
+    const totalCount = document.getElementById('totalCount');
+
+    const errId = document.getElementById('err_id');
+    const errTrab = document.getElementById('err_trabajador');
+    const errPat = document.getElementById('err_patron');
+    const errDia = document.getElementById('err_dia');
+    const errHor = document.getElementById('err_horario');
+    const errChac = document.getElementById('err_chacra');
+    const errTipo = document.getElementById('err_tipo');
+    const errPago = document.getElementById('err_pago');
+    const errFecha = document.getElementById('err_fecha');
+    const errHoras = document.getElementById('err_horas');
+
+    let editIndex = -1;
+
+    function load(key){
+      try { return JSON.parse(localStorage.getItem(key) || '[]'); }
+      catch(e){ console.error('Error parseando', key, e); return []; }
+    }
+    function save(key, arr){ localStorage.setItem(key, JSON.stringify(arr)); }
+
+    function generarCodigoActividad(){
+      const list = load(LS_ACT);
+      if(list.length === 0) return 'ACT001';
+      let max=0;
+      list.forEach(it=>{
+        const m = String(it.id_actividad||'').match(/(\d+)$/);
+        if(m){ const n = parseInt(m[1],10); if(!isNaN(n) && n>max) max=n; }
+      });
+      return 'ACT' + String(max+1).padStart(3,'0');
+    }
+
+    /* NUEVO: función para obtener días probando varias claves en localStorage
+       (esto es la corrección que evita que en el móvil no encuentre la lista) */
+    function obtenerDiasDesdeAnyKey(){
+      // lista de claves que usan distintas páginas de tu proyecto
+      const posibles = [
+        'dias_semana',
+        'dias',
+        'diasSemana',
+        'dias_app_v1',
+        'dias_app_v2',
+        'dias-app',
+        'diasSemana_app',
+        'registros_dias'
+      ];
+      for(const k of posibles){
+        try{
+          const raw = localStorage.getItem(k);
+          if(!raw) continue;
+          const parsed = JSON.parse(raw);
+          if(Array.isArray(parsed) && parsed.length>0) return parsed;
+        }catch(e){
+          // si no se parsea, sigue probando otras claves
+        }
+      }
+      // fallback: la clave preferida (puede ser vacía)
+      return load(LS_DIAS);
+    }
+
+    function llenarSelects(){
+      // TRABAJADORES
+      const trabajadores = load(LS_TRAB);
+      selectTrab.innerHTML = '<option value="">Seleccione...</option>';
+      if(trabajadores.length === 0) selectTrab.innerHTML += '<option value="">No hay trabajadores</option>';
+      else trabajadores.forEach(t=>{
+        const nombre = (t.nombres || t.nombre || '').trim() || t.id_trabajador || t.id || 'Sin nombre';
+        const opt = document.createElement('option');
+        opt.value = t.id_trabajador || t.id || nombre;
+        opt.textContent = nombre;
+        selectTrab.appendChild(opt);
+      });
+
+      // PATRONES
+      const patrones = load(LS_PATR);
+      selectPatron.innerHTML = '<option value="">Seleccione...</option>';
+      if(patrones.length === 0) selectPatron.innerHTML += '<option value="">No hay patrones</option>';
+      else patrones.forEach(p=>{
+        const nombre = (p.nombres || p.nombre || '').trim() || p.id_patron || p.id || 'Sin nombre';
+        const opt = document.createElement('option');
+        opt.value = p.id_patron || p.id || nombre;
+        opt.textContent = nombre;
+        selectPatron.appendChild(opt);
+      });
+
+      // DIAS (USAMOS obtenerDiasDesdeAnyKey para buscar en varias claves)
+      const dias = obtenerDiasDesdeAnyKey();
+      selectDia.innerHTML = '<option value="">Seleccione...</option>';
+      if(!Array.isArray(dias) || dias.length === 0){
+        selectDia.innerHTML += '<option value="">No hay días</option>';
+      } else {
+        dias.forEach(d=>{
+          const nombre = d.nombre_dia || d.nombre || d.day || '';
+          const opt = document.createElement('option');
+          opt.value = d.id_dia || d.id || nombre;
+          opt.textContent = nombre;
+          selectDia.appendChild(opt);
+        });
+      }
+
+      // HORARIOS
+      const horarios = load(LS_HOR);
+      selectHorario.innerHTML = '<option value="">Seleccione...</option>';
+      if(horarios.length === 0) selectHorario.innerHTML += '<option value="">No hay horarios</option>';
+      else horarios.forEach(h=>{
+        const txt = (h.turno || h.turno_desc || '') + (h.hora_inicio? (' — ' + h.hora_inicio + ' a ' + h.hora_fin) : '');
+        const opt = document.createElement('option');
+        opt.value = h.id_horario || h.id || txt;
+        opt.textContent = txt;
+        selectHorario.appendChild(opt);
+      });
+
+      // CHACRAS
+      const chacras = load(LS_CHAC);
+      selectChacra.innerHTML = '<option value="">Seleccione...</option>';
+      if(chacras.length === 0) selectChacra.innerHTML += '<option value="">No hay chacras</option>';
+      else chacras.forEach(c=>{
+        const opt = document.createElement('option');
+        opt.value = c.id_chacra || c.id || c.nombre;
+        opt.textContent = c.nombre || '';
+        selectChacra.appendChild(opt);
+      });
+
+      // TIPOS
+      const tipos = load(LS_TIPO);
+      selectTipo.innerHTML = '<option value="">Seleccione...</option>';
+      if(tipos.length === 0) selectTipo.innerHTML += '<option value="">No hay tipos</option>';
+      else tipos.forEach(ti=>{
+        const opt = document.createElement('option');
+        opt.value = ti.id_tipo || ti.id || ti.nombre;
+        opt.textContent = ti.nombre || '';
+        selectTipo.appendChild(opt);
+      });
+
+      // PAGOS
+      const pagos = load(LS_PAGOS);
+      selectPago.innerHTML = '<option value="">Seleccione...</option>';
+      if(pagos.length === 0) selectPago.innerHTML += '<option value="">No hay pagos</option>';
+      else pagos.forEach(pg=>{
+        const monto = Number(pg.monto || pg.monto || 0).toFixed(2);
+        const opt = document.createElement('option');
+        opt.value = pg.id_pago || pg.id || monto;
+        opt.textContent = monto;
+        opt.dataset.monto = monto;
+        if(pg.id_trabajador) opt.dataset.trabajador = pg.id_trabajador;
+        selectPago.appendChild(opt);
+      });
+    }
+
+    function resetForm(){
+      editIndex = -1;
+      idActividadEl.value = generarCodigoActividad();
+      selectTrab.value = '';
+      selectPatron.value = '';
+      selectDia.value = '';
+      selectHorario.value = '';
+      selectChacra.value = '';
+      selectTipo.value = '';
+      selectPago.value = '';
+      fechaEl.value = '';
+      horasEl.value = '';
+      totalEl.value = '';
+      hideErrors();
+      setFormEnabled(false);
+      btnRegistrar.disabled = true;
+      btnGuardarCambios.disabled = true;
+      btnEliminarSel.disabled = true;
+      btnNuevo.disabled = false;
+    }
+
+    function setFormEnabled(enabled){
+      [selectTrab, selectPatron, selectDia, selectHorario, selectChacra, selectTipo, selectPago, fechaEl, horasEl].forEach(el=>{
+        if(enabled){ el.removeAttribute('disabled'); el.classList.remove('disabled'); }
+        else{ el.setAttribute('disabled','true'); el.classList.add('disabled'); }
+      });
+      btnRegistrar.disabled = !enabled;
+      btnGuardarCambios.disabled = !enabled;
+      btnEliminarSel.disabled = !enabled;
+    }
+
+    function hideErrors(){
+      [errId,errTrab,errPat,errDia,errHor,errChac,errTipo,errPago,errFecha,errHoras].forEach(e=>{ if(e) e.style.display='none'; });
+      [idActividadEl,selectTrab,selectPatron,selectDia,selectHorario,selectChacra,selectTipo,selectPago,fechaEl,horasEl].forEach(i=>{ if(i) i.classList && i.classList.remove('has-error'); });
+    }
+    function showError(el, errEl, msg){ if(el && el.classList) el.classList.add('has-error'); if(errEl){ errEl.textContent = msg; errEl.style.display = 'block'; } }
+
+    function validar(){
+      hideErrors();
+      let ok = true;
+      if(!idActividadEl.value || idActividadEl.value.trim()===''){ showError(idActividadEl, errId, 'Código inválido'); ok=false; }
+      if(!selectTrab.value){ showError(selectTrab, errTrab, 'Selecciona un trabajador'); ok=false; }
+      if(!selectPatron.value){ showError(selectPatron, errPat, 'Selecciona un patrón'); ok=false; }
+      if(!selectDia.value){ showError(selectDia, errDia, 'Selecciona un día'); ok=false; }
+      if(!selectHorario.value){ showError(selectHorario, errHor, 'Selecciona un horario'); ok=false; }
+      if(!selectChacra.value){ showError(selectChacra, errChac, 'Selecciona una chacra'); ok=false; }
+      if(!selectTipo.value){ showError(selectTipo, errTipo, 'Selecciona un tipo'); ok=false; }
+      if(!selectPago.value){ showError(selectPago, errPago, 'Selecciona un pago'); ok=false; }
+      if(!fechaEl.value){ showError(fechaEl, errFecha, 'Selecciona la fecha'); ok=false; }
+      const h = parseFloat(horasEl.value);
+      if(isNaN(h) || h <= 0){ showError(horasEl, errHoras, 'Ingresa horas > 0'); ok=false; }
+      return ok;
+    }
+
+    function render(){
+      const list = load(LS_ACT);
+      const trabajadores = load(LS_TRAB);
+      const patrones = load(LS_PATR);
+      const dias = obtenerDiasDesdeAnyKey();
+      const horarios = load(LS_HOR);
+      const chacra = load(LS_CHAC);
+      const tipos = load(LS_TIPO);
+      const pagos = load(LS_PAGOS);
+
+      const mapTrab = {}; trabajadores.forEach(t=> mapTrab[t.id_trabajador || t.id || ''] = (t.nombres || t.nombre || '').trim() );
+      const mapPat = {}; patrones.forEach(p=> mapPat[p.id_patron || p.id || ''] = (p.nombres || p.nombre || '').trim() );
+      const mapDia = {}; (dias||[]).forEach(d=> mapDia[d.id_dia || d.id || ''] = d.nombre_dia || d.nombre || '' );
+      const mapHor = {}; horarios.forEach(h=> mapHor[h.id_horario || h.id || ''] = (h.turno? (h.turno + (h.hora_inicio?(' '+h.hora_inicio+'-'+h.hora_fin):'')) : '') );
+      const mapCh = {}; (chacra||[]).forEach(c=> mapCh[c.id_chacra || c.id || ''] = c.nombre || '' );
+      const mapTipo = {}; tipos.forEach(tt=> mapTipo[tt.id_tipo || tt.id || ''] = tt.nombre || '' );
+      const mapPago = {}; pagos.forEach(pg=> mapPago[pg.id_pago || pg.id || ''] = Number(pg.monto || 0).toFixed(2) );
+
+      const campo = filtroCampo.value;
+      const texto = (filtroTexto.value || '').toLowerCase();
+
+      tbody.innerHTML = '';
+      list
+        .map((r, idx) => ({...r, _idx: idx}))
+        .filter(r => {
+          if(!texto) return true;
+          if(campo === 'all'){
+            const hay = (mapTrab[r.id_trabajador] || '') + ' ' + (mapPat[r.id_patron]||'') + ' ' + (mapCh[r.id_chacra]||'');
+            return hay.toLowerCase().includes(texto);
+          } else if(campo === 'trabajador') return (mapTrab[r.id_trabajador] || '').toLowerCase().includes(texto);
+          else if(campo === 'patron') return (mapPat[r.id_patron] || '').toLowerCase().includes(texto);
+          else if(campo === 'chacra') return (mapCh[r.id_chacra] || '').toLowerCase().includes(texto);
+          return true;
+        })
+        .forEach(r=>{
+          const tr = document.createElement('tr');
+          const pagoMonto = mapPago[r.id_pago] || Number(r.total || 0).toFixed(2);
+          tr.innerHTML = `
+            <td><input type="checkbox" class="chk" data-i="${r._idx}" aria-label="Seleccionar registro"></td>
+            <td>${escapeHtml(r.id_actividad || '')}</td>
+            <td>${escapeHtml(mapTrab[r.id_trabajador] || r.id_trabajador || '')}</td>
+            <td>${escapeHtml(mapPat[r.id_patron] || r.id_patron || '')}</td>
+            <td>${escapeHtml(mapDia[r.id_dia] || r.id_dia || '')}</td>
+            <td>${escapeHtml(mapHor[r.id_horario] || r.id_horario || '')}</td>
+            <td>${escapeHtml(mapCh[r.id_chacra] || r.id_chacra || '')}</td>
+            <td>${escapeHtml(mapTipo[r.id_tipo] || r.id_tipo || '')}</td>
+            <td>${escapeHtml(pagoMonto || '')}</td>
+            <td>${escapeHtml(r.fecha || '')}</td>
+            <td>${escapeHtml(Number(r.horas_trabajadas||0).toFixed(2))}</td>
+            <td>${escapeHtml(Number(r.total||0).toFixed(2))}</td>
+            <td class="actions-td">
+              <button class="icon-btn icon-edit" data-i="${r._idx}" title="Editar"><i class="fa-solid fa-pen"></i></button>
+              <button class="icon-btn icon-del" data-i="${r._idx}" title="Eliminar"><i class="fa-solid fa-trash"></i></button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+      totalCount.textContent = load(LS_ACT).length;
+
+      document.querySelectorAll('.icon-edit').forEach(b=> b.addEventListener('click', e=> cargarEdicion(Number(e.currentTarget.dataset.i))));
+      document.querySelectorAll('.icon-del').forEach(b=> b.addEventListener('click', e=> eliminar(Number(e.currentTarget.dataset.i))));
+    }
+
+    function escapeHtml(s){ return String(s||'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+
+    btnRegistrar.addEventListener('click', ()=>{
+      if(!validar()) return;
+      const list = load(LS_ACT);
+      const code = idActividadEl.value.trim();
+      if(list.some(x => (x.id_actividad||x.id) === code)){
+        Swal.fire({icon:'error', title:'Código duplicado', text:'El código ya existe. Se generará uno nuevo.'});
+        idActividadEl.value = generarCodigoActividad();
+        return;
+      }
+      const selPago = selectPago.options[selectPago.selectedIndex];
+      const montoRate = selPago ? Number(selPago.dataset.monto || selPago.textContent || 0) : 0;
+      const horas = parseFloat(horasEl.value || 0);
+      const totalCalc = Number((montoRate * horas).toFixed(2));
+      const nuevo = {
+        id_actividad: code,
+        id_trabajador: selectTrab.value,
+        id_patron: selectPatron.value,
+        id_dia: selectDia.value,
+        id_horario: selectHorario.value,
+        id_chacra: selectChacra.value,
+        id_tipo: selectTipo.value,
+        id_pago: selectPago.value,
+        fecha: fechaEl.value,
+        horas_trabajadas: Number(horas.toFixed(2)),
+        total: totalCalc
+      };
+      list.push(nuevo);
+      save(LS_ACT, list);
+      Swal.fire({icon:'success', title:'Registrado', text:'Actividad guardada', timer:900, showConfirmButton:false});
+      resetForm(); llenarSelects(); render();
+    });
+
+    function cargarEdicion(i){
+      const list = load(LS_ACT);
+      const r = list[i];
+      if(!r) return;
+      idActividadEl.value = r.id_actividad || '';
+      selectTrab.value = r.id_trabajador || '';
+      selectPatron.value = r.id_patron || '';
+      selectDia.value = r.id_dia || '';
+      selectHorario.value = r.id_horario || '';
+      selectChacra.value = r.id_chacra || '';
+      selectTipo.value = r.id_tipo || '';
+      selectPago.value = r.id_pago || '';
+      fechaEl.value = r.fecha || '';
+      horasEl.value = Number(r.horas_trabajadas || 0).toFixed(2);
+      totalEl.value = Number(r.total || 0).toFixed(2);
+      editIndex = i;
+      setFormEnabled(true);
+      btnRegistrar.disabled = true;
+      btnGuardarCambios.disabled = false;
+      btnEliminarSel.disabled = false;
+      Swal.fire({icon:'info', title:'Modo edición', text:'Modifica y presiona Actualizar', timer:900, showConfirmButton:false});
+      window.scrollTo({top:0, behavior:'smooth'});
+    }
+
+    btnGuardarCambios.addEventListener('click', ()=>{
+      if(editIndex === -1){ Swal.fire({icon:'info', title:'Nada seleccionado', text:'Selecciona un registro para editar.'}); return; }
+      if(!validar()) return;
+      const list = load(LS_ACT);
+      if(!list[editIndex]){ Swal.fire({icon:'error', title:'Error', text:'Registro no encontrado.'}); resetForm(); render(); return; }
+      const selPago = selectPago.options[selectPago.selectedIndex];
+      const montoRate = selPago ? Number(selPago.dataset.monto || selPago.textContent || 0) : 0;
+      const horas = parseFloat(horasEl.value || 0);
+      const totalCalc = Number((montoRate * horas).toFixed(2));
+      list[editIndex] = {
+        id_actividad: idActividadEl.value,
+        id_trabajador: selectTrab.value,
+        id_patron: selectPatron.value,
+        id_dia: selectDia.value,
+        id_horario: selectHorario.value,
+        id_chacra: selectChacra.value,
+        id_tipo: selectTipo.value,
+        id_pago: selectPago.value,
+        fecha: fechaEl.value,
+        horas_trabajadas: Number(horas.toFixed(2)),
+        total: totalCalc
+      };
+      save(LS_ACT, list);
+      Swal.fire({icon:'success', title:'Actualizado', timer:900, showConfirmButton:false});
+      editIndex = -1; resetForm(); llenarSelects(); render();
+    });
+
+    function eliminar(i){
+      Swal.fire({
+        icon:'warning',
+        title:'Eliminar registro',
+        text:'¿Deseas eliminar este registro?',
+        showCancelButton:true,
+        confirmButtonText:'Sí, eliminar',
+        cancelButtonText:'Cancelar',
+        confirmButtonColor:'#d33'
+      }).then(res=>{
+        if(res.isConfirmed){
+          const list = load(LS_ACT);
+          list.splice(i,1);
+          save(LS_ACT, list);
+          Swal.fire({icon:'success', title:'Eliminado', timer:800, showConfirmButton:false});
+          resetForm(); render();
+        }
+      });
+    }
+
+    btnEliminarSel.addEventListener('click', ()=>{
+      const checked = Array.from(document.querySelectorAll('.chk:checked')).map(c => Number(c.dataset.i));
+      if(checked.length === 0){ Swal.fire({icon:'info', title:'Nada seleccionado', text:'Marca los registros que quieras eliminar.'}); return; }
+      Swal.fire({
+        icon:'warning',
+        title:`Eliminar ${checked.length} registros`,
+        text:'Esta acción no se puede deshacer',
+        showCancelButton:true,
+        confirmButtonText:'Sí, eliminar',
+        cancelButtonText:'Cancelar',
+        confirmButtonColor:'#d33'
+      }).then(res=>{
+        if(res.isConfirmed){
+          let list = load(LS_ACT);
+          const set = new Set(checked);
+          list = list.filter((_, idx) => !set.has(idx));
+          save(LS_ACT, list);
+          Swal.fire({icon:'success', title:'Eliminados', timer:900, showConfirmButton:false});
+          resetForm(); render();
+        }
+      });
+    });
+
+    btnLimpiar.addEventListener('click', ()=>{
+      resetForm();
+      Swal.fire({icon:'info', title:'Formulario limpio', timer:700, showConfirmButton:false});
+    });
+
+    btnVolver.addEventListener('click', ()=> window.location.href = 'index.html');
+
+    btnNuevo.addEventListener('click', ()=>{
+      setFormEnabled(true);
+      btnRegistrar.disabled = false;
+      btnGuardarCambios.disabled = true;
+      btnEliminarSel.disabled = false;
+      idActividadEl.value = generarCodigoActividad();
+      selectTrab.focus();
+    });
+
+    function calcularTotal(){
+      const sel = selectPago.options[selectPago.selectedIndex];
+      const monto = sel ? Number(sel.dataset.monto || sel.textContent || 0) : 0;
+      const horas = parseFloat(horasEl.value || 0);
+      if(isNaN(horas) || horas <= 0){ totalEl.value = ''; return; }
+      totalEl.value = Number((monto * horas).toFixed(2));
+    }
+    selectPago.addEventListener('change', calcularTotal);
+    horasEl.addEventListener('input', calcularTotal);
+
+    filtroCampo.addEventListener('change', ()=> render());
+    filtroTexto.addEventListener('input', ()=> render());
+
+    // cuando cambias trabajador, intenta seleccionar pago más reciente de ese trabajador
+    selectTrab.addEventListener('change', ()=>{
+      const pagos = load(LS_PAGOS);
+      const selTrab = selectTrab.value;
+      if(!selTrab){ selectPago.value = ''; calcularTotal(); return; }
+      let encontrado = null;
+      for(let i = pagos.length - 1; i >= 0; i--){
+        const p = pagos[i];
+        if((p.id_trabajador || p.trabajador) === selTrab || p.id_trabajador === selTrab){
+          encontrado = p; break;
+        }
+      }
+      if(encontrado){
+        const idp = encontrado.id_pago || encontrado.id;
+        Array.from(selectPago.options).forEach(opt => { if(opt.value === idp) opt.selected = true; });
+      }
+      calcularTotal();
+    });
+
+    function init(){
+      llenarSelects();
+      resetForm();
+      render();
+      // botones ir a formularios (ajusta rutas si tienes otras)
+      document.getElementById('btnGoTrab').addEventListener('click', ()=> window.location.href='Registrar%20Trabajador.html');
+      document.getElementById('btnGoPat').addEventListener('click', ()=> window.location.href='registrar-patron.html');
+      document.getElementById('btnGoDias').addEventListener('click', ()=> window.location.href='registrar-dias.html');
+      document.getElementById('btnGoHor').addEventListener('click', ()=> window.location.href='registrar-horarios.html');
+      document.getElementById('btnGoChac').addEventListener('click', ()=> window.location.href='registrar-chacra.html');
+      document.getElementById('btnGoTipo').addEventListener('click', ()=> window.location.href='registrar-tipostrabajo.html');
+      document.getElementById('btnGoPago').addEventListener('click', ()=> window.location.href='registrar-pagos.html');
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+
+    /* seedSampleData() ... (lo dejo aquí por si quieres probar) */
+    function seedSampleData(){
+      save(LS_TRAB, [
+        {id_trabajador:'TR575',nombres:'clever',apellidos:'fernandez',celular:'948484848',dni:'89345678'}
+      ]);
+      save('dias_semana', [
+        {id_dia:'D001',nombre_dia:'Lunes',numero:1},
+        {id_dia:'D002',nombre_dia:'Martes',numero:2},
+        {id_dia:'D003',nombre_dia:'Miércoles',numero:3},
+        {id_dia:'D004',nombre_dia:'Jueves',numero:4},
+        {id_dia:'D005',nombre_dia:'Viernes',numero:5},
+        {id_dia:'D006',nombre_dia:'Sábado',numero:6},
+        {id_dia:'D007',nombre_dia:'Domingo',numero:7}
+      ]);
+      llenarSelects(); render();
+    }
+    // descomenta para pruebas:
+    // seedSampleData();
+
+  </script>
+</body>
+</html>

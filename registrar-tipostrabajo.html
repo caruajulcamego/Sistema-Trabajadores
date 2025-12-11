@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Gestión de Tipos de Trabajo </title>
+
+  <!-- Font Awesome para iconos (botones bonitos) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="tipos.trabajo.png">
+
+  <!-- SweetAlert2 para mensajes (mejor UX que alert()) -->
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+  <!--
+    ============================
+    ESTILOS (IGUAL QUE CHACRAS)
+    Comentarios en cada bloque explican para qué sirve cada cosa.
+    ============================
+  -->
+  <style>
+    
+    :root{
+      --bg1: #E6FFEF;               
+      --accent1: #0B8B60;           
+      --accent2: #05668D;           
+      --card-bg: linear-gradient(180deg,#ffffff,#f7fffb);
+      --muted: #6b7280;
+      --danger: #e02424;
+      --radius: 12px;
+      --gap: 10px;
+      --btn-height: 40px;           
+      --input-height: 40px;         
+      --max-width: 920px;
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+
+    /* ---------- Reset básico ----------
+       Evita que margin/padding por defecto rompan el layout.
+       box-sizing con border-box facilita cálculo de tamaños.
+    */
+    * { box-sizing: border-box; margin:0; padding:0; }
+
+    /* ---------- Página / fondo ----------
+       Aplicamos fuente, suavizado y fondo en degradado.
+    */
+    html, body {
+      height: 100%;
+      font-family: var(--font-sans);
+      background: linear-gradient(180deg,#03300E 0%, #B71C1C 100%);
+      -webkit-font-smoothing:antialiased;
+      color: yellow;
+      font-family: cambria;
+    }
+
+    /* ---------- Contenedor central ----------
+       .wrap centra el contenido y limita el ancho máximo.
+    */
+    .wrap {
+      max-width: var(--max-width);
+      margin: 18px auto;
+      padding: 18px;
+    }
+
+    /* ---------- Tarjeta principal (card) ----------
+       Aspecto tipo app: bordes redondeados, sombra y padding.
+    */
+    .card {
+      background: #00FF70;
+      border-radius: var(--radius);
+      box-shadow: 0 12px 40px rgba(3,42,36,0.08);
+      overflow: hidden;
+      padding: 14px;
+    }
+
+    /* ---------- Cabecera de la tarjeta ----------
+       .card-head contiene logo/título en fila.
+    */
+    .card-head {
+      display:flex;
+      align-items:center;
+      gap:12px;
+      padding:10px 12px;
+    }
+    /* Caja cuadrada con iniciales (logo) */
+    .logo-square {
+      width:56px; height:56px; border-radius:10px;
+     background: #FFF100;
+      display:flex; align-items:center; justify-content:center;
+      color:blue; font-weight:900;
+      box-shadow:0 8px 30px rgba(11,139,96,0.12);
+      font-size:20px;
+    }
+    .title { font-size:23px; font-weight:900; color:blue;font-family:Cambria }
+    .subtitle { font-size:17px; color:#ECE2D6;font-family:calibri;background:crimson;border-radius:8px }
+
+    /* ---------- Grid del formulario ----------
+       Dos columnas en desktop, 1 en móvil.
+       .form-grid organiza inputs de forma consistente.
+    */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--gap);
+      padding: 12px;
+    }
+    /* .col-full hace que un elemento ocupe ambas columnas */
+    .col-full { grid-column: 1 / -1; }
+
+    /* ---------- Labels e inputs (estilo app) ----------
+       label.small y input.app-input son las clases base para campos.
+       Los comentarios explican para qué sirve cada propiedad.
+    */
+    label.small {
+      display:block;
+      font-weight:900;
+      font-size:15px;
+      margin-bottom:6px;
+      color:#0A3187;
+      font-family: Constantia;
+
+    }
+
+    input.app-input, select.app-input {
+      width:100%;                        /* ocupa la columna disponible */
+      height: var(--input-height);       /* altura consistente */
+      padding:8px 12px;                  /* espacio interno */
+      border-radius:10px;                /* bordes suaves */
+      border: 2px solid rgba(6,41,34,0.06); /* borde sutil */
+      background:#FAF5F0 ;
+      font-weight:700;                   /* texto legible y fuerte */
+      font-size:16px;                    /* tamaño de texto cómodo */
+      color:#6309BE;                     /* color del texto */
+      outline:none;                      /* sin outline por defecto */
+      transition: box-shadow .12s ease, border-color .12s ease; /* animación pequeña */
+      font-family: Constantia;
+    }
+    input.app-input:focus, select.app-input:focus {
+      box-shadow:0 8px 20px rgba(6,41,34,0.06); /* sombra al enfocar */
+      border-color:blue;              /* resaltar con color principal */
+      transform: translateY(-1px);              /* sutil elevación */
+    }
+
+    /* ---------- Mensajes de ayuda / error (inline) ----------
+       .help para hints, .error-text para mensajes de error.
+    */
+    .help { font-size:17px; color:var(--muted); display:none; margin-top:6px; }
+    .help.show { display:block; }
+    .error-text { color:crimson; font-size:18px; display:none;font-weight:600;font-family:Constantia }
+    .error-text.show { display:block; }
+
+    /* .has-error cambia visual del input cuando hay validación */
+    .has-error { border-color: var(--danger) !important; box-shadow: 0 6px 18px rgba(224,36,36,0.08); }
+
+    /* ---------- Botonera superior ----------
+       Botones compactos con icono + texto, adaptables en móvil.
+    */
+    .actions {
+      display:flex;
+      gap:8px;
+      margin:12px 12px;
+      flex-wrap:wrap;
+    }
+    .btn {
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:0 12px;
+      height: var(--btn-height);
+      border-radius: 10px;
+      border: none;
+      cursor:pointer;
+      font-weight:800;
+      color:white;
+      font-size:14px;
+      transition: transform .08s ease, box-shadow .12s ease;
+      box-shadow: 0 8px 20px rgba(6,41,34,0.06);
+    }
+    .btn:active { transform: translateY(1px); }
+
+    /* clases de color para cada tipo de botón (semántica visual) */
+    .btn-save { background: linear-gradient(180deg,#1100FF,#1100FF);font-family:cambria;font-size:16px }    /* registrar */
+    .btn-update { background: linear-gradient(180deg,#DA530D,#DA530D);font-family:cambria }  /* actualizar */
+    .btn-delete { background: linear-gradient(180deg,#1F2937,#1F2937); }  /* eliminar */
+    .btn-clear { background: linear-gradient(180deg,#E60000,#E60000); color:#F4F4F4;font-family:cambria;font-size:16px } /* limpiar */
+    .btn-back { background: linear-gradient(180deg,#7C4DFF,#5A31C9);font-family:Franklin Gothic Demi }     /* volver */
+
+    /* ---------- Buscadores / filtros ----------
+       Aquí mostramos sólo el buscador por nombre (requisito).
+    */
+    .filters {
+      display:flex;
+      gap:8px;
+      padding: 12px;
+      align-items:center;
+      flex-wrap:wrap;
+    }
+    .filter-input {
+      padding:8px 10px;
+      border-radius:12px;
+      border:2px solid red ;
+      height: var(--input-height);
+      flex:1;
+      min-width:160px;
+      background: #B0E0E6;
+      color: blue;
+      font-weight: 800;
+      font-family: cambria;
+    }
+
+    /* ---------- Listado / Tabla ----------
+       Estilos compactos y responsivos; la tabla permite scroll horizontal en móvil.
+    */
+    .list-wrap {
+      padding:12px;
+      background: #08426C;
+      border-radius:10px;
+      margin:12px;
+      overflow:auto;
+    }
+
+    table {
+      width:100%;
+      border-collapse:collapse;
+      min-width:720px; /* evita que se rompa en desktop */
+    }
+    thead th {
+      text-align:left;
+      padding:10px;
+      background:crimson ;
+      color: #fff;
+      font-weight:800;
+      position: sticky;
+      top:0;
+      z-index:2;
+      font-family: cambria;
+    }
+    tbody td {
+      padding:10px;
+      border-bottom: 1px solid rgba(6,41,34,0.06);
+      vertical-align: middle;
+      font-weight:700;
+    }
+
+    /* acciones en la fila (botones pequeños) */
+    .actions-td { display:flex; gap:8px; }
+    .icon-btn {
+      padding:8px;
+      border-radius:8px;
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      border: none;
+      cursor:pointer;
+      gap:8px;
+      font-weight:800;
+    }
+    .icon-edit { background:#fff9f0; color:var(--accent1); border:1px solid #f0e7df; }
+    .icon-delete { background:#fff5f5; color:#c62828; border:1px solid #ffd6d6; }
+
+    /* checkbox columna agrandado un poco para toque en móvil */
+    .chk { transform:scale(1.05); }
+
+    /* ---------- Contador / badge (total registros) ----------
+       Estilos para que quede bonito y legible en móvil.
+    */
+    .summary { display:flex; justify-content:flex-end; margin-top:8px; padding-right:12px; }
+    .summary-box {
+      display:flex; align-items:center; gap:8px;
+      margin: 15px 0; padding: 10px 15px;
+      background: linear-gradient(135deg, #4CAF50, #2E7D32);
+      border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+      color: white; font-weight: bold; width: fit-content; margin-left: auto; margin-right: auto;
+    }
+    .summary-label { font-size: 15px; letter-spacing: 0.5px; }
+    .badge {
+      background: white; color: #2E7D32; padding: 5px 12px; font-size: 15px;
+      border-radius: 20px; font-weight: bold; min-width: 30px; text-align: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    }
+
+    /* ---------- Responsive (móvil) ----------
+       Ajustes para pantallas pequeñas.
+    */
+    @media (max-width:760px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .card-head { padding:8px; gap:10px; }
+      .logo-square { width:60px; height:48px; font-size:18px;font-family:cambria }
+      .title { font-size:18px; }
+      .actions { margin:10px 6px; }
+      .btn { font-size:13px; height:40px; padding:0 10px; }
+      table { min-width:550px; } /* mantener scroll horizontal si hace falta */
+    }
+
+    @media (max-width:480px) {
+      .summary-label { font-size:12px; }
+      .badge { font-size:14px; padding:4px 10px; }
+      .logo-square { width:44px; height:44px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===========================
+       CONTENEDOR PRINCIPAL (card)
+       =========================== -->
+  <div class="wrap">
+    <div class="card" role="region" aria-label="Gestión de Tipos de Trabajo">
+
+      <!-- CABECERA: logo + título -->
+      <div class="card-head">
+        <div class="logo-square" aria-hidden="true">R.C.M</div>
+        <div>
+          <div class="title">Registro de Tipos de Trabajo</div>
+          <div class="subtitle">Administra los tipos Activo / Inactivo</div>
+        </div>
+      </div>
+
+      <!-- FORMULARIO: igual layout que Chacras -->
+      <form id="formTipo" class="form-grid" onsubmit="return false;" aria-label="Formulario tipo de trabajo">
+
+        <!-- ID AUTOGENERADO (ocupa toda la fila) -->
+        <div class="col-full">
+          <label class="small" for="id_tipo">Código</label>
+          <!-- id_tipo readonly evita que el usuario lo cambie -->
+          <input id="id_tipo" class="app-input" type="text" readonly aria-readonly="true" />
+          <div id="err_id" class="error-text">Error</div>
+        </div>
+
+        <!-- NOMBRE -->
+        <div>
+          <label class="small" for="nombre">Nombre</label>
+          <input id="nombre" class="app-input" type="text" inputmode="text" autocomplete="off" />
+          <div id="err_nombre" class="error-text">Error</div>
+        </div>
+
+        <!-- ESTADO -->
+        <div>
+          <label class="small" for="estado">Estado</label>
+          <!-- select con las dos opciones solicitadas -->
+          <select id="estado" class="app-input" aria-label="Estado">
+            <option value="Activo">Activo</option>
+            <option value="Inactivo">Inactivo</option>
+          </select>
+          <div id="err_estado" class="error-text">Error</div>
+        </div>
+
+      </form>
+
+      <!-- BOTONERA (arriba) -->
+      <div class="actions" role="toolbar" aria-label="Acciones principales">
+        <button class="btn btn-save" id="btnRegistrar" title="Registrar nuevo tipo">
+          <i class="fa-solid fa-floppy-disk"></i> Registrar
+        </button>
+
+        <button class="btn btn-update" id="btnGuardarCambios" title="Guardar cambios (editar)">
+          <i class="fa-solid fa-save"></i> Actualizar
+        </button>
+
+        <button class="btn btn-delete" id="btnEliminarSel" title="Eliminar los seleccionados">
+          <i class="fa-solid fa-trash"></i> Eliminar seleccionados
+        </button>
+
+        <button class="btn btn-clear" id="btnLimpiar" title="Limpiar formulario">
+          <i class="fa-solid fa-broom"></i> Limpiar
+        </button>
+
+        <button class="btn btn-back" id="btnVolver" title="Volver al menú">
+          <i class="fa-solid fa-arrow-left"></i> Volver
+        </button>
+      </div>
+
+      <!-- FILTRO: BUSCAR SOLO POR NOMBRE (requisito expresado) -->
+      <div class="filters" style="padding:12px;border-top:1px dashed rgba(6,41,34,0.04);">
+        <input id="filtroNombre" class="filter-input" placeholder="Buscar por nombre..." aria-label="Buscar por nombre">
+      </div>
+
+      <!-- TABLA -->
+      <div class="list-wrap" role="region" aria-label="Listado de tipos de trabajo">
+        <table aria-describedby="totalCount">
+          <thead>
+            <tr>
+              <th style="width:56px">Sel</th>
+              <th style="width:120px">Código</th>
+              <th>Nombre</th>
+              <th style="width:120px">Estado</th>
+              <th style="width:140px">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+
+        <!-- resumen cantidad -->
+        <div class="summary-box" aria-hidden="true">
+          <span class="summary-label">Total de registros:</span>
+          <div id="totalCount" class="badge">0</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================
+       JAVASCRIPT (FUNCIONALIDAD)
+       Comentarios explicativos en cada bloque
+       ============================ -->
+  <script>
+    /* -------------------------
+       REFERENCIAS A ELEMENTOS
+       IDs deben coincidir con los inputs del HTML.
+    */
+    const idEl = document.getElementById('id_tipo');           // id_tipo: código autogenerado
+    const nombreEl = document.getElementById('nombre');        // nombre del tipo de trabajo
+    const estadoEl = document.getElementById('estado');        // select estado (Activo/Inactivo)
+
+    const btnRegistrar = document.getElementById('btnRegistrar');           // botón registrar
+    const btnGuardarCambios = document.getElementById('btnGuardarCambios'); // botón actualizar (edición)
+    const btnEliminarSel = document.getElementById('btnEliminarSel');       // eliminar seleccionados
+    const btnLimpiar = document.getElementById('btnLimpiar');               // limpiar formulario
+    const btnVolver = document.getElementById('btnVolver');                 // volver al menú
+
+    const filtroNombre = document.getElementById('filtroNombre'); // buscador (solo por nombre)
+    const tbody = document.getElementById('tbody');               // cuerpo de la tabla
+    const totalCount = document.getElementById('totalCount');     // contador visual (badge)
+
+    const errId = document.getElementById('err_id');           // mensajes de error inline
+    const errNombre = document.getElementById('err_nombre');
+    const errEstado = document.getElementById('err_estado');
+
+    /* -------------------------
+       ESTADO: índice de edición
+       - editIndex = -1 -> modo CREAR
+       - editIndex >=0 -> modo EDITAR (guardar cambios)
+    */
+    let editIndex = -1;
+
+    /* -------------------------
+       LOCALSTORAGE KEY:
+       Diferente de la de Chacras para evitar colisión.
+    */
+    const LS_KEY = 'tipo_trabajo_app_v1';
+
+    /* -------------------------
+       FUNCIONES DE STORAGE (leer/escribir localStorage)
+    */
+    function loadList(){
+      try {
+        return JSON.parse(localStorage.getItem(LS_KEY) || '[]');
+      } catch (e) {
+        console.error('Error parseando localStorage', e);
+        return [];
+      }
+    }
+    function saveList(list){
+      localStorage.setItem(LS_KEY, JSON.stringify(list));
+    }
+
+    /* -------------------------
+       GENERAR CÓDIGO AUTOMÁTICO
+       - Busca el número mayor existente y suma 1
+       - Formato TT + 4 dígitos (TT0001)
+    */
+    function generarCodigo(){
+      const list = loadList();
+      if(list.length === 0) return 'TT0001';
+      let max = 0;
+      list.forEach(item => {
+        // item puede tener id_tipo, id o codigo dependiendo de versiones
+        const code = item.id_tipo || item.id || item.codigo || '';
+        const m = code.match(/(\d+)$/); // captura números al final
+        if(m){
+          const n = parseInt(m[1], 10);
+          if(!isNaN(n) && n > max) max = n;
+        }
+      });
+      return 'TT' + String(max + 1).padStart(4, '0');
+    }
+
+    /* -------------------------
+       RESET / INICIALIZAR FORMULARIO
+       - Pone el formulario en modo crear y genera código nuevo
+    */
+    function resetForm(){
+      editIndex = -1;
+      idEl.value = generarCodigo();
+      nombreEl.value = '';
+      estadoEl.value = 'Activo';
+      hideErrors();
+      nombreEl.focus();
+    }
+
+    /* -------------------------
+       ERRORES: mostrar/ocultar
+    */
+    function hideErrors(){
+      [errId, errNombre, errEstado].forEach(e => { if(e) { e.style.display = 'none'; e.textContent = ''; } });
+      [idEl, nombreEl, estadoEl].forEach(i => i.classList && i.classList.remove('has-error'));
+    }
+    function showError(elInput, elMsg, text){
+      elInput.classList.add('has-error');
+      elMsg.textContent = text;
+      elMsg.style.display = 'block';
+    }
+
+    /* -------------------------
+       VALIDACIONES:
+       - nombre requerido (no vacío)
+       - estado debe tener valor (por defecto 'Activo')
+    */
+    function validar(){
+      hideErrors();
+      let ok = true;
+      if(!idEl.value || idEl.value.trim() === ''){
+        showError(idEl, errId, 'Código inválido (se generará automáticamente).');
+        ok = false;
+      }
+      if(!nombreEl.value || nombreEl.value.trim() === ''){
+        showError(nombreEl, errNombre, 'Ingrese el nombre del tipo de trabajo.');
+        ok = false;
+      }
+      if(!estadoEl.value || (estadoEl.value !== 'Activo' && estadoEl.value !== 'Inactivo')){
+        showError(estadoEl, errEstado, 'Seleccione un estado válido.');
+        ok = false;
+      }
+      return ok;
+    }
+
+    /* -------------------------
+       RENDER: dibuja la tabla según datos + filtro por nombre
+       - Muestra checkbox por fila para selección múltiple
+       - Añade botones Editar y Eliminar por fila
+    */
+    function render(){
+      const list = loadList();
+      const fName = (filtroNombre.value || '').toLowerCase();
+
+      tbody.innerHTML = '';
+
+      list
+        .map((item, index) => ({...item, _index: index}))
+        .filter(it => {
+          // filtrar SOLO por nombre (requisito)
+          if(!fName) return true;
+          return (it.nombre || '').toLowerCase().includes(fName);
+        })
+        .forEach(it => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td><input type="checkbox" class="chk" data-i="${it._index}" aria-label="Seleccionar registro"></td>
+            <td>${escapeHtml(it.id_tipo || it.id || it.codigo || '')}</td>
+            <td>${escapeHtml(it.nombre || '')}</td>
+            <td>${escapeHtml(it.estado || '')}</td>
+            <td class="actions-td">
+              <button class="icon-btn icon-edit" data-i="${it._index}" title="Editar"><i class="fa-solid fa-pen"></i></button>
+              <button class="icon-btn icon-delete" data-i="${it._index}" title="Eliminar"><i class="fa-solid fa-trash"></i></button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+      // actualizar contador total (sin filtro; si quieres contar filtrados puedo cambiar)
+      totalCount.textContent = list.length;
+
+      // asignar listeners a botones generados
+      document.querySelectorAll('.icon-edit').forEach(b => b.addEventListener('click', (e) => {
+        const i = Number(e.currentTarget.dataset.i);
+        cargarEdicion(i);
+      }));
+      document.querySelectorAll('.icon-delete').forEach(b => b.addEventListener('click', (e) => {
+        const i = Number(e.currentTarget.dataset.i);
+        eliminar(i);
+      }));
+    }
+
+    /* -------------------------
+       ESCAPAR HTML simple para seguridad visual
+    */
+    function escapeHtml(str){
+      return String(str || '')
+        .replaceAll('&','&amp;')
+        .replaceAll('<','&lt;')
+        .replaceAll('>','&gt;');
+    }
+
+    /* -------------------------
+       REGISTRAR NUEVO (botón Registrar)
+       - valida, evita duplicados de código y guarda en localStorage
+    */
+    btnRegistrar.addEventListener('click', () => {
+      if(!validar()) return;
+
+      const list = loadList();
+      const code = idEl.value;
+
+      // evitar duplicado de código (caso extremo)
+      if(list.some(x => (x.id_tipo || x.id || x.codigo) === code)){
+        Swal.fire({icon:'error', title:'Código duplicado', text:'El código ya existe. Se regenerará uno nuevo.'});
+        idEl.value = generarCodigo();
+        return;
+      }
+
+      // construir objeto y almacenar
+      list.push({
+        id_tipo: idEl.value,
+        nombre: nombreEl.value.trim(),
+        estado: estadoEl.value
+      });
+      saveList(list);
+      Swal.fire({icon:'success', title:'Registrado', timer:900, showConfirmButton:false});
+      resetForm();
+      render();
+    });
+
+    /* -------------------------
+       CARGAR EDICIÓN (al pulsar Editar en la fila)
+       - rellena el formulario y fija editIndex
+    */
+    function cargarEdicion(i){
+      const list = loadList();
+      const item = list[i];
+      if(!item) return;
+      idEl.value = item.id_tipo || item.id || item.codigo || '';
+      nombreEl.value = item.nombre || '';
+      estadoEl.value = item.estado || 'Activo';
+      editIndex = i;
+      Swal.fire({icon:'info', title:'Modo edición', text:'Modifica los campos y presiona Actualizar', timer:1100, showConfirmButton:false});
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /* -------------------------
+       GUARDAR CAMBIOS (botón Actualizar)
+       - Reemplaza el elemento en editIndex
+    */
+    btnGuardarCambios.addEventListener('click', () => {
+      if(editIndex === -1){
+        Swal.fire({icon:'info', title:'Nada seleccionado', text:'Selecciona un registro para editar.'});
+        return;
+      }
+      if(!validar()) return;
+
+      const list = loadList();
+      if(!list[editIndex]){
+        Swal.fire({icon:'error', title:'Error', text:'El registro a editar no existe.'});
+        editIndex = -1;
+        resetForm();
+        render();
+        return;
+      }
+
+      list[editIndex] = {
+        id_tipo: idEl.value,
+        nombre: nombreEl.value.trim(),
+        estado: estadoEl.value
+      };
+      saveList(list);
+      Swal.fire({icon:'success', title:'Actualizado', timer:800, showConfirmButton:false});
+      editIndex = -1;
+      resetForm();
+      render();
+    });
+
+    /* -------------------------
+       ELIMINAR INDIVIDUAL (botón fila)
+       - pide confirmación con SweetAlert
+    */
+    function eliminar(i){
+      Swal.fire({
+        icon: 'warning',
+        title: 'Eliminar registro',
+        text: '¿Deseas eliminar este registro?',
+        showCancelButton: true,
+        confirmButtonText: 'Sí, eliminar',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: '#d33'
+      }).then(res => {
+        if(res.isConfirmed){
+          const list = loadList();
+          list.splice(i,1);
+          saveList(list);
+          Swal.fire({icon:'success', title:'Eliminado', timer:800, showConfirmButton:false});
+          if(editIndex === i){ resetForm(); editIndex = -1; }
+          render();
+        }
+      });
+    }
+
+    /* -------------------------
+       ELIMINAR SELECCIONADOS (botón superior)
+       - toma los checkboxes marcados y elimina por índices
+    */
+    btnEliminarSel.addEventListener('click', () => {
+      const checked = Array.from(document.querySelectorAll('.chk:checked')).map(c => Number(c.dataset.i));
+      if(checked.length === 0){
+        Swal.fire({icon:'info', title:'Nada seleccionado', text:'Marca los registros que quieres eliminar.'});
+        return;
+      }
+      Swal.fire({
+        icon: 'warning',
+        title: `Eliminar ${checked.length} registros`,
+        text: 'Esta acción no se puede deshacer',
+        showCancelButton: true,
+        confirmButtonText: 'Sí, eliminar',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: '#d33'
+      }).then(res => {
+        if(res.isConfirmed){
+          let list = loadList();
+          const set = new Set(checked);
+          list = list.filter((_, idx) => !set.has(idx));
+          saveList(list);
+          Swal.fire({icon:'success', title:'Eliminados', timer:900, showConfirmButton:false});
+          if(editIndex !== -1 && set.has(editIndex)){ editIndex = -1; resetForm(); }
+          render();
+        }
+      });
+    });
+
+    /* -------------------------
+       LIMPIAR FORMULARIO (botón limpiar)
+    */
+    btnLimpiar.addEventListener('click', () => {
+      resetForm();
+      Swal.fire({icon:'info', title:'Formulario limpio', timer:700, showConfirmButton:false});
+    });
+
+    /* -------------------------
+       VOLVER AL MENU (botón volver)
+       - Cambia la URL si tu menú está en otro archivo
+    */
+    btnVolver.addEventListener('click', () => {
+      window.location.href = 'index.html';
+    });
+
+    /* -------------------------
+       FILTRO (buscar por nombre SOLO)
+       - escucha input y vuelve a renderizar
+    */
+    filtroNombre.addEventListener('input', () => render());
+
+    /* -------------------------
+       ATENCIÓN A TECLA ENTER:
+       - Si el usuario presiona Enter en el campo de nombre,
+         registramos (modo crear) o guardamos cambios (modo editar)
+    */
+    nombreEl.addEventListener('keydown', (e) => {
+      if(e.key === 'Enter'){
+        e.preventDefault();
+        if(editIndex === -1) btnRegistrar.click();
+        else btnGuardarCambios.click();
+      }
+    });
+
+    /* -------------------------
+       INICIALIZACIÓN: generar código y renderizar tabla
+    */
+    document.addEventListener('DOMContentLoaded', () => {
+      resetForm();
+      render();
+    });
+
+    /* -------------------------
+       FIN del script
+    */
+  </script>
+</body>
+</html>

@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Gestión de Chacras — CH</title>
+
+  <!-- Font Awesome para iconos (botones bonitos) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <link rel="icon" type="image/png" href="campo01.png">
+
+
+  <!-- SweetAlert2 para mensajes (opcional, más bonitos que alert()) -->
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+  <!-- ============================
+       ESTILOS (COMPACTOS, MODERNOS,
+       RESPONSIVE - TIPO APP MOVIL)
+       Comentarios explican para qué sirve cada bloque
+       ============================ -->
+  <style>
+    /* ---------- Reset y tipografía ---------- */
+    :root{
+      --bg1: #E6FFEF;               /* color suave para fondo general */
+      --accent1: #0B8B60;           /* color principal (verde) */
+      --accent2: #05668D;           /* color secundario (azul) */
+      --card-bg: linear-gradient(180deg,#ffffff,#f7fffb); /* degradado tarjeta */
+      --muted: #6b7280;
+      --danger: #e02424;
+      --radius: 12px;
+      --gap: 10px;
+      --btn-height: 40px;           /* altura de botones (compacta para movil) */
+      --input-height: 40px;         /* altura inputs compactos */
+      --max-width: 920px;
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+
+    *{box-sizing:border-box;margin:0;padding:0} /* evita que padding/margin rompan el layout */
+
+    html,body{
+      height:100%;
+      font-family: var(--font-sans);
+      background: linear-gradient(180deg,#dbfbf0 0%, #eaf3ff 100%); /* fondo agradable */
+      -webkit-font-smoothing:antialiased;
+      color: #042a2b;
+    }
+
+    /* ---------- Contenedor central (centrado y con max-width) ---------- */
+    .wrap{
+      max-width: var(--max-width);
+      margin: 18px auto;           /* centrado horizontal */
+      padding: 18px;
+    }
+
+    /* ---------- Tarjeta principal (diseño tipo app) ----------
+       - box-shadow para profundidad
+       - border-radius para bordes suaves
+       - fondo degradado para apariencia moderna */
+    .card{
+      background: #1ABC9C;
+      border-radius: var(--radius);
+      box-shadow: 0 12px 40px rgba(3,42,36,0.08);
+      overflow: hidden;
+      padding: 14px;
+    }
+
+    /* ---------- Cabecera con icono y título ---------- */
+    .card-head{
+      display:flex;
+      align-items:center;
+      gap:12px;
+      padding:10px 12px;
+    }
+    .logo-square{
+      width:56px;height:56px;border-radius:10px;
+      background: linear-gradient(135deg,var(--accent1),var(--accent2));
+      display:flex;align-items:center;justify-content:center;color:yellow;font-weight:800;
+      box-shadow:0 8px 30px rgba(11,139,96,0.12);
+    }
+    .title{
+      font-size:20px;font-weight:980;color:white;font-family: cambria;
+    }
+    .subtitle{ font-size:12px;color:var(--muted); }
+
+    /* ---------- Grid del formulario (2 columnas en pantallas grandes,
+       1 columna en móviles) ---------- */
+    .form-grid{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--gap);
+      padding:12px;
+    }
+    /* clase para ocupar las 2 columnas */
+    .col-full{ grid-column: 1 / -1; }
+
+    /* ---------- Labels e inputs compactos (tipo app) ----------
+       explicación: inputs con altura uniforme, padding reducido para verse 'app-like' */
+    label.small{ display:block; font-weight:700; font-size:15px; margin-bottom:6px; color:#64183F; }
+    input.app-input{
+      width:100%;
+      height: var(--input-height);
+      padding:8px 12px;
+      border-radius:10px;
+      border: 2px #006392 rgba(9,49,39,0.09);
+      background: #D3E7EE;
+      font-weight:700;
+      font-size:14px;
+      color:#000040;
+      outline:none;
+      transition: box-shadow .12s ease, border-color .12s ease;
+    }
+    input.app-input:focus{ box-shadow:0 8px 20px rgba(6,41,34,0.06); border-color:blue; transform: translateY(-1px); }
+
+    /* ---------- Mensajes de ayuda / error (inline) ---------- */
+    .help{ font-size:12px; color:var(--muted); display:none; margin-top:6px; }
+    .help.show{ display:block; }
+    .error-text{ color:red; font-size:15px; display:none; }
+    .error-text.show{ display:block; }
+
+    /* input con borde rojo cuando error */
+    .has-error{ border-color: var(--danger) !important; box-shadow: 0 6px 18px rgba(224,36,36,0.08); }
+
+    /* ---------- Botonera superior (fila de botones) ----------
+       - botones compactos
+       - iconos + texto
+       - en móvil se adaptan (wrap) */
+    .actions{
+      display:flex;
+      gap:8px;
+      margin:12px 12px;
+      flex-wrap:wrap;
+    }
+    .btn{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:0 12px;
+      height: var(--btn-height);
+      border-radius: 10px;
+      border: none;
+      cursor:pointer;
+      font-weight:800;
+      color:white;
+      font-size:14px;
+      transition: transform .08s ease, box-shadow .12s ease;
+      box-shadow: 0 8px 20px rgba(6,41,34,0.06);
+    }
+    .btn:active{ transform: translateY(1px); }
+
+    .btn-save{ background: linear-gradient(180deg,#03300E,#03300E);font-family:cambria }      /* registrar */
+    .btn-update{ background: linear-gradient(180deg,#00374A,#00374A);font-family:cambria }    /* guardar cambios */
+    .btn-delete{ background: linear-gradient(180deg,#F0003C,#F0003C);font-family: Agency FB}    /* eliminar seleccion */
+    .btn-clear{ background: linear-gradient(180deg,#3A0D12,#3A0D12); color:yellow;font-family:Constantia } /* limpiar */
+    .btn-back{ background: linear-gradient(180deg,#011D57,#011D57); font-family: cambria}       /* volver */
+
+    /* ---------- Buscadores / filtros ---------- */
+    .filters{
+      display:flex;
+      gap:8px;
+      padding: 12px;
+      align-items:center;
+      flex-wrap:wrap;
+    }
+    .filter-input{
+      padding:8px 10px;
+      border-radius:10px;
+      border:2px solid rgba(11,139,96,0.08);
+      height: var(--input-height);
+      flex:1;
+      min-width:160px;
+    }
+
+    /* ---------- Tabla (listado) ----------
+       - tabla con filas compactas
+       - columnas ajustadas
+       - en móvil la tabla permite scroll horizontal */
+    .list-wrap{
+      padding:12px;
+      background:#DAF9A7 ;
+      border-radius:10px;
+      margin:12px;
+      overflow:auto;
+    }
+
+    table{
+      width:100%;
+      border-collapse:collapse;
+      min-width:720px; /* evita que se rompa en desktop */
+    }
+    thead th{
+      text-align:left;
+      padding:10px;
+      background: #7D2034;
+      color: white;
+      font-weight:800;
+      position: sticky;
+      top:0;
+      z-index:2;
+      font-family: cambria;
+    }
+    tbody td{
+      padding:10px;
+      border-bottom: 1px solid rgba(6,41,34,0.06);
+      vertical-align: middle;
+      font-weight:700;
+      font-family: cambria;
+    }
+
+    /* acciones en la fila */
+    .actions-td{ display:flex; gap:8px; }
+    .icon-btn{
+      padding:8px;
+      border-radius:8px;
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      border: none;
+      cursor:pointer;
+      gap:8px;
+      font-weight:800;
+    }
+    .icon-edit{ background:#0011FF; color:white; border:1px solid #f0e7df; }
+    .icon-delete{ background:#F18975; color:white; border:1px solid #ffd6d6; }
+
+    /* checkbox columna */
+    .chk { transform:scale(1.05); }
+
+    /* contador/badge */
+    .summary{ display:flex; justify-content:flex-end; margin-top:8px; padding-right:12px; }
+    .badge{ background:var(--accent1); color:white; padding:6px 10px; border-radius:999px; font-weight:800; box-shadow:0 6px 18px rgba(11,139,96,0.12); }
+
+    /* ---------- Responsive (movil) ----------
+       - en pantallas menores a 760px convertimos grid a 1 columna
+       - reducimos tamaños y hacemos la tabla scrollable */
+    @media (max-width:760px){
+      .form-grid{ grid-template-columns: 1fr; }
+      .card-head{ padding:8px; gap:10px; }
+      .logo-square{ width:48px; height:48px; }
+      .title{ font-size:20px; font-weight: 970}
+      .actions{ margin:10px 6px; }
+      .btn{ font-size:15px; height:36px; padding:0 10px; }
+      table{ min-width:600px; } /* mantener scroll horizontal si hace falta */
+    }
+ /* ---------- estilos total de registros y texto  ----------
+ /* Contenedor del resumen */
+.summary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;                 /* Espacio entre texto y badge */
+    margin: 15px 0;
+    padding: 10px 15px;
+    background: linear-gradient(135deg, #860AC1, #860AC1);
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    color: white;
+    font-weight: bold;
+    width: fit-content;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+/* Texto “Total de registros:” */
+.summary-label {
+    font-size: 15px;
+    letter-spacing: 0.5px;
+}
+
+/* Badge del contador */
+.badge {
+    background: white;
+    color:blue;
+    padding: 5px 12px;
+    font-size: 15px;
+    border-radius: 20px;
+    font-weight: bold;
+    min-width: 30px;
+    text-align: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+}
+
+/* --------- MODO CELULAR --------- */
+@media (max-width: 480px) {
+    .summary {
+        padding: 8px 12px;
+        gap: 5px;
+    }
+
+    .summary-label {
+        font-size: 14px;
+    }
+
+    .badge {
+        font-size: 14px;
+        padding: 4px 10px;
+    }
+}
+
+
+  </style>
+</head>
+<body>
+
+  <!-- ===========================
+       CONTENEDOR PRINCIPAL
+       - .wrap centra en la pantalla
+       - .card es la "tarjeta" estilo app
+       =========================== -->
+  <div class="wrap">
+    <div class="card" role="region" aria-label="Gestión de Chacras">
+
+      <!-- CABECERA: logo simple + título -->
+      <div class="card-head">
+        <!-- logo-square: icono dentro de caja de color -->
+        <div class="logo-square" aria-hidden="true">CH</div>
+
+        <!-- title + subtitle -->
+        <div>
+          <div class="title">Registro de Chacras</div>
+          
+        </div>
+      </div>
+
+      <!-- FORMULARIO: usa grid para dos columnas en desktop -->
+      <form id="formChacra" class="form-grid" onsubmit="return false;" aria-label="Formulario de chacra">
+
+        <!-- ID (autogenerado) - ocupa toda la fila -->
+        <div class="col-full">
+          <label class="small" for="id_chacra">Código</label>
+          <!-- id_chacra: campo readonly para evitar cambios manuales -->
+          <input id="id_chacra" class="app-input" type="text" readonly aria-readonly="true" />
+          <!-- texto de error / ayuda -->
+          <div id="err_id" class="error-text">Error</div>
+        </div>
+
+        <!-- Nombre -->
+        <div>
+          <label class="small" for="nombre">Nombre</label>
+          <input id="nombre" class="app-input" type="text" inputmode="text" autocomplete="name" />
+          <div id="err_nombre" class="error-text">Error</div>
+        </div>
+
+        <!-- Ubicación -->
+        <div>
+          <label class="small" for="ubicacion">Ubicación</label>
+          <input id="ubicacion" class="app-input" type="text" inputmode="text" autocomplete="street-address" />
+          <div id="err_ubicacion" class="error-text">Error</div>
+        </div>
+
+      </form>
+
+      <!-- BOTONES principales (arriba) -->
+      <div class="actions" role="toolbar" aria-label="Acciones principales">
+        <!-- Registrar: crea nuevo registro. icono + texto -->
+        <button class="btn btn-save" id="btnRegistrar" title="Registrar nueva chacra">
+          <i class="fa-solid fa-floppy-disk"></i> Registrar
+        </button>
+
+        <!-- Guardar cambios: cuando se está editando -->
+        <button class="btn btn-update" id="btnGuardarCambios" title="Guardar cambios (editar)">
+          <i class="fa-solid fa-save"></i> Actualizar
+        </button>
+
+        <!-- Eliminar seleccionados: borra las filas marcadas -->
+        <button class="btn btn-delete" id="btnEliminarSel" title="Eliminar los seleccionados">
+          <i class="fa-solid fa-trash"></i> Eliminar seleccionados
+        </button>
+
+        <!-- Limpiar formulario -->
+        <button class="btn btn-clear" id="btnLimpiar" title="Limpiar formulario">
+          <i class="fa-solid fa-broom"></i> Limpiar
+        </button>
+
+        <!-- Volver (link a menu) -->
+        <button class="btn btn-back" id="btnVolver" title="Volver al menú">
+          <i class="fa-solid fa-arrow-left"></i> Volver
+        </button>
+      </div>
+
+      <!-- filtros: búsqueda por nombre + ubicación -->
+      <div class="filters" style="padding:12px;border-top:1px dashed rgba(6,41,34,0.04);">
+        <!-- filtro por nombre -->
+        <input id="filtroNombre" class="filter-input" placeholder="Buscar por nombre..." aria-label="Buscar por nombre">
+        <!-- filtro por ubicación -->
+        <input id="filtroUbicacion" class="filter-input" placeholder="Filtrar por ubicación..." aria-label="Filtrar por ubicación">
+      </div>
+
+      <!-- Listado / Tabla -->
+      <div class="list-wrap" role="region" aria-label="Listado de chacras">
+        <table aria-describedby="totalCount">
+          <thead>
+            <tr>
+              <th style="width:56px">Sel</th>   <!-- checkbox para selección múltiple -->
+              <th style="width:120px">Código</th>
+              <th>Nombre</th>
+              <th>Ubicación</th>
+              <th style="width:140px">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+
+        <!-- resumen cantidad -->
+        <div class="summary">
+    <!-- Texto -->
+    <span class="summary-label">Total de registros:</span>
+
+    <!-- Contador -->
+    <div id="totalCount" class="badge">0</div>
+</div>
+
+    </div>
+  </div>
+
+  <!-- ============================
+       JAVASCRIPT (FUNCIONALIDAD)
+       - Comentarios explicativos en cada bloque
+       ============================ -->
+  <script>
+    /* -------------------------
+       REFERENCIAS A ELEMENTOS
+       -------------------------
+       Los IDs corresponden a los elementos del HTML.
+       Tener referencias facilita manipular sus valores.
+    */
+    const idEl = document.getElementById('id_chacra');         // campo código (readonly)
+    const nombreEl = document.getElementById('nombre');        // campo nombre
+    const ubicacionEl = document.getElementById('ubicacion');  // campo ubicación
+
+    const btnRegistrar = document.getElementById('btnRegistrar');         // registrar nuevo
+    const btnGuardarCambios = document.getElementById('btnGuardarCambios'); // guardar edición
+    const btnEliminarSel = document.getElementById('btnEliminarSel');     // eliminar seleccionados
+    const btnLimpiar = document.getElementById('btnLimpiar');             // limpiar formulario
+    const btnVolver = document.getElementById('btnVolver');               // volver (link)
+
+    const filtroNombre = document.getElementById('filtroNombre');         // buscador por nombre
+    const filtroUbicacion = document.getElementById('filtroUbicacion');   // filtro por ubicación
+    const tbody = document.getElementById('tbody');                       // cuerpo de la tabla
+    const totalCount = document.getElementById('totalCount');             // badge con total
+
+    const errId = document.getElementById('err_id');           // mensajes de error/ayuda
+    const errNombre = document.getElementById('err_nombre');
+    const errUbicacion = document.getElementById('err_ubicacion');
+
+    /* -------------------------
+       ESTADO: índice de edición
+       - editIndex = -1 => modo crear (no editar)
+       - editIndex >= 0 => modo edición (guardar cambios sobre índice)
+    */
+    let editIndex = -1;
+
+    /* -------------------------
+       LOCALSTORAGE KEY:
+       - usar siempre la misma llave para no mezclar datos
+    */
+    const LS_KEY = 'chacras_app_v1';
+
+    /* -------------------------
+       FUNCIONES DE STORAGE
+       ------------------------- */
+    function loadList(){
+      // intenta leer del localStorage, devuelve array ([] si no existe o error)
+      try{
+        return JSON.parse(localStorage.getItem(LS_KEY) || '[]');
+      }catch(e){
+        console.error('Error parseando localStorage', e);
+        return [];
+      }
+    }
+    function saveList(list){
+      // guarda stringify en localStorage
+      localStorage.setItem(LS_KEY, JSON.stringify(list));
+    }
+
+    /* -------------------------
+       GENERAR CÓDIGO AUTOMÁTICO
+       - Busca el máximo número existente y suma 1
+       - Formato: CH + 4 dígitos -> CH0001, CH0002...
+       - Si no hay registros devuelve CH0001
+       ------------------------- */
+    function generarCodigo(){
+      const list = loadList();
+      if(list.length === 0) return 'CH0001';
+      // buscar la máxima parte numérica en todos los códigos
+      let max = 0;
+      list.forEach(item => {
+        // item puede tener id (anterior código) o id_chacra, por seguridad miramos ambas
+        const code = item.id || item.id_chacra || item.codigo || '';
+        const m = code.match(/(\d+)$/); // extrae los dígitos al final
+        if(m){
+          const n = parseInt(m[1], 10);
+          if(!isNaN(n) && n > max) max = n;
+        }
+      });
+      const next = max + 1;
+      return 'CH' + String(next).padStart(4, '0');
+    }
+
+    /* -------------------------
+       RESET / INICIALIZAR FORMULARIO
+       - Coloca nuevo código generado
+       - Limpia campos y mensajes de error
+    */
+    function resetForm(){
+      editIndex = -1;
+      idEl.value = generarCodigo();
+      nombreEl.value = '';
+      ubicacionEl.value = '';
+      hideErrors();
+      // enfoque cómodo en nombre
+      nombreEl.focus();
+    }
+
+    /* -------------------------
+       MOSTRAR / OCULTAR ERRORES
+       - Se aplica clase visual en input y muestra texto
+    */
+    function hideErrors(){
+      [errId, errNombre, errUbicacion].forEach(e => { e.style.display = 'none'; e.textContent = ''; });
+      [idEl, nombreEl, ubicacionEl].forEach(i => i.classList.remove('has-error'));
+    }
+    function showError(elInput, elMsg, text){
+      elInput.classList.add('has-error');
+      elMsg.textContent = text;
+      elMsg.style.display = 'block';
+    }
+
+    /* -------------------------
+       VALIDACIÓN DE CAMPOS
+       - Retorna true si todo correcto
+       - Valida que nombre/ubicación no estén vacíos
+    */
+    function validar(){
+      hideErrors();
+      let ok = true;
+      if(!idEl.value || idEl.value.trim() === ''){
+        showError(idEl, errId, 'Código inválido (se generará automáticamente).');
+        ok = false;
+      }
+      if(!nombreEl.value || nombreEl.value.trim() === ''){
+        showError(nombreEl, errNombre, 'Ingrese el nombre de la chacra.');
+        ok = false;
+      }
+      if(!ubicacionEl.value || ubicacionEl.value.trim() === ''){
+        showError(ubicacionEl, errUbicacion, 'Ingrese la ubicación.');
+        ok = false;
+      }
+      return ok;
+    }
+
+    /* -------------------------
+       RENDER - dibuja la tabla en pantalla
+       - aplica filtros por nombre y por ubicación (ambos)
+       - añade checkbox para selección múltiple
+       - botones en fila: Editar (carga en formulario) y Eliminar (borra 1)
+    */
+    function render(){
+      const list = loadList();
+      const fName = (filtroNombre.value || '').toLowerCase();
+      const fUbic = (filtroUbicacion.value || '').toLowerCase();
+
+      tbody.innerHTML = ''; // limpiar
+
+      // filtrar y construir filas
+      list
+        .map((ch, index) => ({...ch, _index: index}))
+        .filter(ch => {
+          // filtrar por nombre y por ubicación (si hay texto en los filtros)
+          const byName = fName ? (ch.nombre||'').toLowerCase().includes(fName) : true;
+          const byUbic = fUbic ? (ch.ubicacion||'').toLowerCase().includes(fUbic) : true;
+          return byName && byUbic;
+        })
+        .forEach(ch => {
+          // crear fila con checkbox, datos y acciones
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td><input type="checkbox" class="chk" data-i="${ch._index}" aria-label="Seleccionar registro"></td>
+            <td>${escapeHtml(ch.id || ch.id_chacra || ch.codigo || '')}</td>
+            <td>${escapeHtml(ch.nombre||'')}</td>
+            <td>${escapeHtml(ch.ubicacion||'')}</td>
+            <td class="actions-td">
+              <button class="icon-btn icon-edit" data-i="${ch._index}" title="Editar"><i class="fa-solid fa-pen"></i></button>
+              <button class="icon-btn icon-delete" data-i="${ch._index}" title="Eliminar"><i class="fa-solid fa-trash"></i></button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+      // actualizar contador
+      totalCount.textContent = list.length;
+
+      // listeners botones editar/eliminar en cada fila (se asignan después de render)
+      document.querySelectorAll('.icon-edit').forEach(b => b.addEventListener('click', (e)=>{
+        const i = Number(e.currentTarget.dataset.i);
+        cargarEdicion(i);
+      }));
+      document.querySelectorAll('.icon-delete').forEach(b => b.addEventListener('click', (e)=>{
+        const i = Number(e.currentTarget.dataset.i);
+        eliminar(i);
+      }));
+    }
+
+    /* -------------------------
+       ESCAPAR HTML simple para seguridad visual
+    */
+    function escapeHtml(str){
+      return String(str)
+        .replaceAll('&','&amp;')
+        .replaceAll('<','&lt;')
+        .replaceAll('>','&gt;');
+    }
+
+    /* -------------------------
+       REGISTRAR NUEVO (botón Registrar)
+       - Si hay duplicado de código evita (aunque código es autogenerado normalmente)
+       - Previene duplicado por nombre+ubicación opcional (no obligatorio)
+    */
+    btnRegistrar.addEventListener('click', ()=>{
+      if(!validar()) return;
+
+      const list = loadList();
+
+      // Evitar duplicado de código (por si alguien editó y quedó igual)
+      const code = idEl.value;
+      if(list.some(x => (x.id||x.id_chacra||x.codigo) === code)){
+        Swal.fire({icon:'error', title:'Código duplicado', text:'El código ya existe. Se regenerará uno nuevo.'});
+        idEl.value = generarCodigo();
+        return;
+      }
+
+      // construir objeto y guardar
+      list.push({
+        id: idEl.value,
+        nombre: nombreEl.value.trim(),
+        ubicacion: ubicacionEl.value.trim()
+      });
+      saveList(list);
+      Swal.fire({icon:'success', title:'Registrado', timer:900, showConfirmButton:false});
+      resetForm();
+      render();
+    });
+
+    /* -------------------------
+       CARGAR EDICIÓN (desde tabla o al seleccionar)
+       - carga datos al formulario y fija editIndex
+    */
+    function cargarEdicion(i){
+      const list = loadList();
+      const ch = list[i];
+      if(!ch) return;
+      idEl.value = ch.id || ch.id_chacra || ch.codigo || '';
+      nombreEl.value = ch.nombre || '';
+      ubicacionEl.value = ch.ubicacion || '';
+      editIndex = i;
+      // feedback
+      Swal.fire({icon:'info', title:'Modo edición', text:'Modifica los campos y presiona Guardar cambios', timer:1100, showConfirmButton:false});
+      // desplazar hacia arriba para ver el formulario si vino desde abajo
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /* -------------------------
+       GUARDAR CAMBIOS (botón Guardar cambios)
+       - Reemplaza el registro en editIndex
+    */
+    btnGuardarCambios.addEventListener('click', ()=>{
+      if(editIndex === -1){
+        Swal.fire({icon:'info', title:'Nada seleccionado', text:'Selecciona un registro para editar.'});
+        return;
+      }
+      if(!validar()) return;
+
+      const list = loadList();
+      // proteger si índice no existe (race conditions)
+      if(!list[editIndex]){
+        Swal.fire({icon:'error', title:'Error', text:'El registro a editar no existe.'});
+        editIndex = -1;
+        resetForm();
+        render();
+        return;
+      }
+
+      list[editIndex] = {
+        id: idEl.value,
+        nombre: nombreEl.value.trim(),
+        ubicacion: ubicacionEl.value.trim()
+      };
+      saveList(list);
+      Swal.fire({icon:'success', title:'Actualizado', timer:800, showConfirmButton:false});
+      editIndex = -1;
+      resetForm();
+      render();
+    });
+
+    /* -------------------------
+       ELIMINAR INDIVIDUAL (botón de la fila)
+    */
+    function eliminar(i){
+      // pedimos confirmación con SweetAlert
+      Swal.fire({
+        icon: 'warning',
+        title: 'Eliminar registro',
+        text: '¿Deseas eliminar este registro?',
+        showCancelButton: true,
+        confirmButtonText: 'Sí, eliminar',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: '#d33'
+      }).then(res => {
+        if(res.isConfirmed){
+          const list = loadList();
+          list.splice(i,1);
+          saveList(list);
+          Swal.fire({icon:'success', title:'Eliminado', timer:800, showConfirmButton:false});
+          // si estábamos editando este índice, limpiar
+          if(editIndex === i) { resetForm(); editIndex = -1; }
+          render();
+        }
+      });
+    }
+
+    /* -------------------------
+       ELIMINAR SELECCIONADOS (botón superior)
+       - busca checkboxes marcadas y elimina por índice
+       - nota: recalculamos lista final, los data-i se basan en indices originales
+    */
+    btnEliminarSel.addEventListener('click', ()=>{
+      const checked = Array.from(document.querySelectorAll('.chk:checked')).map(c => Number(c.dataset.i));
+      if(checked.length === 0){
+        Swal.fire({icon:'info', title:'Nada seleccionado', text:'Marca los registros que quieras eliminar.'});
+        return;
+      }
+      Swal.fire({
+        icon: 'warning',
+        title: `Eliminar ${checked.length} registros`,
+        text: 'Esta acción no se puede deshacer',
+        showCancelButton: true,
+        confirmButtonText: 'Sí, eliminar',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: '#d33'
+      }).then(res=>{
+        if(res.isConfirmed){
+          let list = loadList();
+          // eliminar por índice: crear nueva lista con los que no están seleccionados
+          const set = new Set(checked);
+          list = list.filter((_, idx) => !set.has(idx));
+          saveList(list);
+          Swal.fire({icon:'success', title:'Eliminados', timer:900, showConfirmButton:false});
+          // si editIndex fue eliminado, reset
+          if(editIndex !== -1 && set.has(editIndex)) { editIndex = -1; resetForm(); }
+          render();
+        }
+      });
+    });
+
+    /* -------------------------
+       LIMPIAR FORMULARIO (botón limpiar)
+    */
+    btnLimpiar.addEventListener('click', ()=>{
+      resetForm();
+      Swal.fire({icon:'info', title:'Formulario limpio', timer:700, showConfirmButton:false});
+    });
+
+    /* -------------------------
+       VOLVER AL MENU (botón volver)
+       - por defecto intenta cargar 'index.html' - cambia si tu menú está en otro archivo
+    */
+    btnVolver.addEventListener('click', ()=>{
+      // si no deseas navegar, comenta la siguiente línea
+      window.location.href = 'index.html';
+    });
+
+    /* -------------------------
+       FILTROS EN TIEMPO REAL
+       - al escribir actualiza el render
+    */
+    [filtroNombre, filtroUbicacion].forEach(inp => inp.addEventListener('input', ()=> render()));
+
+    /* -------------------------
+       UTIL: seleccionar/des-seleccionar TODO (no implementado como checkbox global,
+       pero se puede agregar si quieres)
+    */
+
+    /* -------------------------
+       INICIALIZACIÓN:
+       - generar código
+       - render tabla
+    */
+    document.addEventListener('DOMContentLoaded', ()=>{
+      resetForm();
+      render();
+    });
+
+    /* -------------------------
+       (Opcional) Soporte para pulsar Enter en inputs -> registrar
+       - mejora UX en móvil: al presionar Enter en último campo, registra
+    */
+    ubicacionEl.addEventListener('keydown', (e)=>{
+      if(e.key === 'Enter'){
+        e.preventDefault();
+        // si está en modo edición, guardar cambios; sino registrar nuevo
+        if(editIndex === -1) btnRegistrar.click();
+        else btnGuardarCambios.click();
+      }
+    });
+
+    /* -------------------------
+       FIN DEL SCRIPT
+       ------------------------- */
+  </script>
+</body>
+</html>
